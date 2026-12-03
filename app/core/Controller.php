@@ -22,6 +22,12 @@ class Controller
         if (!file_exists($file)) {
             die("View {$view} tidak ditemukan.");
         }
+        // Jumlah item keranjang untuk badge di header (tersedia di semua view)
+        $cartCount = 0;
+        if (Session::isLoggedIn() && Session::role() !== 'admin') {
+            require_once BASE_PATH . '/app/models/KeranjangModel.php';
+            $cartCount = (new KeranjangModel($this->db()))->countItems(Session::userId());
+        }
         extract($data);
         require $file;
     }

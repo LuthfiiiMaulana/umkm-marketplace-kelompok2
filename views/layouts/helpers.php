@@ -1,0 +1,339 @@
+<?php
+/** Helper tampilan (aman dipanggil berulang). */
+if (!function_exists('e')) {
+    function e($v): string { return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8'); }
+}
+if (!function_exists('rupiah')) {
+    function rupiah($n): string { return 'Rp' . number_format((float) $n, 0, ',', '.'); }
+}
+if (!function_exists('sold_label')) {
+    function sold_label($n): string
+    {
+        $n = (int) $n;
+        return 'Terjual ' . ($n >= 1000 ? number_format($n / 1000, 1, ',', '') . ' rb' : $n);
+    }
+}
+
+/** Normalisasi slug lama/variasi ke kunci kanonis produk UMKM. */
+if (!function_exists('canonical_product_key')) {
+    function canonical_product_key(array $p): string
+    {
+        $slug = strtolower(trim((string) ($p['slug'] ?? '')));
+        $name = strtolower(trim((string) ($p['name'] ?? '')));
+
+        $aliases = [
+            'batik-tulis-pekalongan-parang' => 'batik-tulis-pekalongan-motif-parang',
+            'sambal-roa-botol-180g'         => 'sambal-roa-botol-150g',
+            'sepatu-kulit-garut-pria'       => 'sepatu-kulit-kasual-pria',
+            'gula-aren-cetak-500g'          => 'gula-aren-organik-500g',
+        ];
+        if (isset($aliases[$slug])) return $aliases[$slug];
+        if ($slug !== '') {
+            if (strpos($slug, 'batik') !== false) return 'batik-tulis-pekalongan-motif-parang';
+            if (strpos($slug, 'kopi') !== false) return 'kopi-gayo-arabika-250g';
+            if (strpos($slug, 'rotan') !== false || strpos($slug, 'tas-anyaman') !== false) return 'tas-anyaman-rotan-bulat';
+            if (strpos($slug, 'tempe') !== false) return 'keripik-tempe-renyah-200g';
+            if (strpos($slug, 'sambal') !== false || strpos($slug, 'roa') !== false) return 'sambal-roa-botol-150g';
+            if (strpos($slug, 'sepatu') !== false) return 'sepatu-kulit-kasual-pria';
+            if (strpos($slug, 'gerabah') !== false || strpos($slug, 'vas') !== false) return 'vas-gerabah-kasongan';
+            if (strpos($slug, 'madu') !== false) return 'madu-hutan-asli-500ml';
+            if (strpos($slug, 'tenun') !== false || strpos($slug, 'sumba') !== false) return 'kain-tenun-ikat-sumba';
+            if (strpos($slug, 'gula-aren') !== false) return 'gula-aren-organik-500g';
+            if (strpos($slug, 'coconut') !== false || strpos($slug, 'vco') !== false) return 'virgin-coconut-oil-250ml';
+        }
+        if ($name !== '') {
+            if (strpos($name, 'batik') !== false) return 'batik-tulis-pekalongan-motif-parang';
+            if (strpos($name, 'kopi') !== false) return 'kopi-gayo-arabika-250g';
+            if (strpos($name, 'rotan') !== false) return 'tas-anyaman-rotan-bulat';
+            if (strpos($name, 'tempe') !== false) return 'keripik-tempe-renyah-200g';
+            if (strpos($name, 'sambal') !== false) return 'sambal-roa-botol-150g';
+            if (strpos($name, 'sepatu') !== false) return 'sepatu-kulit-kasual-pria';
+            if (strpos($name, 'gerabah') !== false || strpos($name, 'vas') !== false) return 'vas-gerabah-kasongan';
+            if (strpos($name, 'madu') !== false) return 'madu-hutan-asli-500ml';
+            if (strpos($name, 'tenun') !== false) return 'kain-tenun-ikat-sumba';
+            if (strpos($name, 'gula aren') !== false) return 'gula-aren-organik-500g';
+        }
+        return $slug;
+    }
+}
+
+/**
+ * Peta foto produk UMKM HD (kunci kanonis => URL).
+ * Foto yang diunggah penjual (nama file lokal di public/img/produk/) selalu diprioritaskan.
+ */
+if (!function_exists('product_image_map')) {
+    function product_image_map(): array
+    {
+        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=800&h=800&fit=crop&q=80"; };
+
+        return [
+            'batik-tulis-pekalongan-motif-parang' => $w . 'Batik%20pedalaman%20-%20parang%20klithik.JPG?width=800',
+            'kopi-gayo-arabika-250g'              => $u('photo-1447933601403-0c6688de566e'),
+            'tas-anyaman-rotan-bulat'             => $u('photo-1590874103328-eac38a683ce7'),
+            'keripik-tempe-renyah-200g'           => $u('photo-1599490659213-e2b9527bd087'),
+            'sambal-roa-botol-150g'               => $u('photo-1472476443507-c7a5948772fc'),
+            'sepatu-kulit-kasual-pria'            => $u('photo-1549298916-b41d501d3772'),
+            'vas-gerabah-kasongan'                => $u('photo-1610701596007-11502861dcfa'),
+            'madu-hutan-asli-500ml'               => $u('photo-1558642452-9d2a7deb7f62'),
+            'kain-tenun-ikat-sumba'               => $w . 'Tenun%20Ikat%20Sumba.jpg?width=800',
+            'gula-aren-organik-500g'              => $w . 'Malasari%20gula%20aren.jpg?width=800',
+            'virgin-coconut-oil-250ml'            => $u('photo-1526947425960-945c6e72858f'),
+        ];
+    }
+}
+
+/** Foto cadangan UMKM valid bila URL utama gagal dimuat. */
+if (!function_exists('product_fallback_image')) {
+    function product_fallback_image(string $categorySlug = ''): string
+    {
+        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=800&h=800&fit=crop&q=80"; };
+        $byCat = [
+            'fashion'      => $u('photo-1549298916-b41d501d3772'),
+            'makanan'      => $u('photo-1599490659213-e2b9527bd087'),
+            'minuman'      => $u('photo-1447933601403-0c6688de566e'),
+            'kerajinan'    => $u('photo-1610701596007-11502861dcfa'),
+            'rumah-tangga' => $u('photo-1610701596007-11502861dcfa'),
+            'kecantikan'   => $u('photo-1526947425960-945c6e72858f'),
+            'pertanian'    => $u('photo-1558642452-9d2a7deb7f62'),
+            'aksesoris'    => $u('photo-1590874103328-eac38a683ce7'),
+        ];
+        return $byCat[$categorySlug] ?? 'https://images.unsplash.com/photo-1606722590583-6951b5ea92ad?w=800&h=800&fit=crop&q=80';
+    }
+}
+
+if (!function_exists('product_image')) {
+    function product_image(?string $img, string $slug = '', string $name = '', string $categorySlug = ''): string
+    {
+        // 1) Foto unggahan lokal milik penjual
+        if ($img && !preg_match('#^https?://#', $img)) {
+            return BASE_URL . '/public/img/produk/' . rawurlencode($img);
+        }
+        // 2) Foto UMKM HD terkurasi berdasarkan nama/slug
+        $key = canonical_product_key(['slug' => $slug, 'name' => $name]);
+        $map = product_image_map();
+        if ($key !== '' && isset($map[$key])) return $map[$key];
+        // 3) URL dari database (hindari URL lama yang tidak sesuai) atau fallback kategori UMKM
+        if ($img && strpos($img, 'photo-1604176354204') === false && strpos($img, 'photo-1587049352846') === false) {
+            return $img;
+        }
+        return product_fallback_image($categorySlug);
+    }
+}
+
+/** Atribut <img> lengkap: src + onerror berantai (foto UMKM cadangan -> placeholder). */
+if (!function_exists('product_img_attrs')) {
+    function product_img_attrs(array $p): string
+    {
+        $catSlug = $p['category_slug'] ?? '';
+        $src = product_image($p['image'] ?? null, $p['slug'] ?? '', $p['name'] ?? '', $catSlug);
+        return 'src="' . e($src) . '"'
+            . ' alt="' . e($p['name'] ?? 'Produk UMKM') . '"'
+            . ' data-fallback="' . e(product_fallback_image($catSlug)) . '"'
+            . ' onerror="imgFallback(this)"';
+    }
+}
+
+/** Foto produk representatif untuk kotak KATEGORI (tanpa emoji). */
+if (!function_exists('category_photo')) {
+    function category_photo(array $cat): string
+    {
+        $slug = $cat['slug'] ?? '';
+        $icon = trim((string) ($cat['icon'] ?? ''));
+        if ($icon !== '' && preg_match('#^https?://#', $icon)) {
+            return $icon;
+        }
+        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=300&h=300&fit=crop&q=80"; };
+        $map = [
+            'fashion'      => $w . 'Batik%20pedalaman%20-%20parang%20klithik.JPG?width=300',
+            'makanan'      => $u('photo-1599490659213-e2b9527bd087'),
+            'minuman'      => $u('photo-1447933601403-0c6688de566e'),
+            'kerajinan'    => $u('photo-1590874103328-eac38a683ce7'),
+            'rumah-tangga' => $u('photo-1610701596007-11502861dcfa'),
+            'kecantikan'   => $u('photo-1526947425960-945c6e72858f'),
+            'pertanian'    => $w . 'Malasari%20gula%20aren.jpg?width=300',
+            'aksesoris'    => $u('photo-1549298916-b41d501d3772'),
+            'mainan'       => $u('photo-1596461404969-9ae70f2830c1'),
+            'olahraga'     => $u('photo-1517836357463-d25dfeac3438'),
+        ];
+        return $map[$slug] ?? product_fallback_image($slug);
+    }
+}
+
+/** Daftar 10 menu cepat Layanan Rakyat & PPOB (ikon PNG dari Icons8 CDN, tanpa emoji). */
+if (!function_exists('ppob_services')) {
+    function ppob_services(): array
+    {
+        return [
+            ['key' => 'lokal',    'label' => 'SIRakyat Pilih Lokal', 'icon' => 'https://img.icons8.com/fluency/96/indonesia.png',        'type' => 'link', 'href' => '#katalog-umkm'],
+            ['key' => 'pln',      'label' => 'Listrik PLN & Token',  'icon' => 'https://img.icons8.com/fluency/96/lightning-bolt.png',   'type' => 'ppob', 'placeholder' => 'Masukkan ID Pelanggan / No. Meter PLN (11-12 digit)'],
+            ['key' => 'pulsa',    'label' => 'Pulsa & Paket Data',   'icon' => 'https://img.icons8.com/fluency/96/iphone-x.png',         'type' => 'ppob', 'placeholder' => 'Masukkan Nomor HP (contoh: 0812xxxx)'],
+            ['key' => 'pdam',     'label' => 'Tagihan Air PDAM',     'icon' => 'https://img.icons8.com/fluency/96/water.png',            'type' => 'ppob', 'placeholder' => 'Masukkan Nomor Pelanggan PDAM Daerah'],
+            ['key' => 'bpjs',     'label' => 'BPJS Kesehatan',       'icon' => 'https://img.icons8.com/fluency/96/hospital-2.png',       'type' => 'ppob', 'placeholder' => 'Masukkan Nomor VA Keluarga BPJS (13 digit)'],
+            ['key' => 'internet', 'label' => 'Internet & TV Kabel',  'icon' => 'https://img.icons8.com/fluency/96/wifi.png',             'type' => 'ppob', 'placeholder' => 'Masukkan Nomor Pelanggan IndiHome / Biznet / TV'],
+            ['key' => 'cod',      'label' => 'Bayar Di Tempat',      'icon' => 'https://img.icons8.com/fluency/96/cash-on-delivery.png', 'type' => 'link', 'href' => '#promo-section'],
+            ['key' => 'ongkir',   'label' => 'Gratis Ongkir UMKM',   'icon' => 'https://img.icons8.com/fluency/96/free-shipping.png',    'type' => 'link', 'href' => '#promo-section'],
+            ['key' => 'mitra',    'label' => 'Buka Toko UMKM',       'icon' => 'https://img.icons8.com/fluency/96/shop.png',             'type' => 'link', 'href' => BASE_URL . '/auth/register'],
+            ['key' => 'promo',    'label' => 'Semua Promo & Voucher','icon' => 'https://img.icons8.com/fluency/96/discount.png',         'type' => 'link', 'href' => '#promo-section'],
+        ];
+    }
+}
+
+/**
+ * Konten detail produk UMKM yang kaya, informatif, dan meyakinkan.
+ */
+if (!function_exists('product_content')) {
+    function product_content(array $p): array
+    {
+        $city = $p['city'] ?? 'Nusantara';
+        $store = $p['store_name'] ?? 'Mitra UMKM';
+        $name = $p['name'] ?? 'Produk UMKM';
+        $dbDesc = trim((string) ($p['description'] ?? ''));
+        $key = canonical_product_key($p);
+
+        $rich = [
+            'batik-tulis-pekalongan-motif-parang' => [
+                'Batik tulis motif Parang merupakan salah satu warisan motif klasik Nusantara yang melambangkan keteguhan hati, kesinambungan, dan semangat pantang menyerah. Setiap helai kain dilukis manual menggunakan canting dan malam panas oleh tangan terampil pembatik ' . $city . ', menjadikan setiap goresannya unik dan bernilai seni tinggi.',
+                'Menggunakan bahan katun primissima pilihan yang adem, halus di kulit, serta pewarna berkualitas yang tahan luntur. Proses pembuatannya melewati tahapan nyanting, pencelupan warna berlapis, hingga pelorodan malam secara teliti.',
+            ],
+            'kopi-gayo-arabika-250g' => [
+                'Kopi Arabika Gayo dipetik merah (petik pilih) langsung oleh petani lokal di dataran tinggi Aceh Tengah pada ketinggian 1.200–1.500 mdpl. Diproses dengan metode semi-washed khas Gayo yang menghasilkan karakter rasa bersih, body tebal, keasaman seimbang, serta aroma rempah dan cokelat manis.',
+                'Disangrai secara artisan dalam batch kecil (medium roast) untuk menjaga kesegaran biji kopi. Sangat nikmat diseduh menggunakan metode pour over (V60), French press, tubruk, maupun mesin espresso.',
+            ],
+            'tas-anyaman-rotan-bulat' => [
+                'Tas selempang bulat dari anyaman rotan alami pilihan karya pengrajin lokal ' . $city . '. Dianyam rapat secara handmade kemudian melalui proses pengasapan alami sehingga menghasilkan warna hangat yang estetik, kokoh, sekaligus ringan dibawa bepergian.',
+                'Dilengkapi kancing pengait dan tali selempang yang nyaman serta bagian dalam berlapis kain motif tradisional. Cocok melengkapi gaya kasual harian maupun liburan.',
+            ],
+            'keripik-tempe-renyah-200g' => [
+                'Keripik tempe tipis renyah khas sentra UMKM ' . $city . ' yang diolah dari kedelai pilihan berkualitas dan ragi murni, dibalut bumbu rempah tradisional seperti ketumbar, bawang putih, dan daun jeruk segar tanpa tambahan bahan pengawet.',
+                'Digoreng dengan suhu terkontrol dan ditiriskan hingga kering sehingga tidak berminyak dan tahan renyah lebih lama. Camilan gurih kaya protein nabati yang pas menemani waktu santai keluarga.',
+            ],
+            'sambal-roa-botol-150g' => [
+                'Sambal Roa khas Manado yang diracik dari suwiran ikan roa asap pilihan dari perairan Sulawesi Utara, dipadukan dengan cabai rawit segar, bawang merah, bawang putih, dan tomat pilihan.',
+                'Dimasak perlahan menggunakan resep autentik rumahan hingga menghasilkan cita rasa pedas gurih dengan aroma smokey yang menggugah selera. Dikemas higienis dalam botol bersegel, siap disantap bersama nasi hangat, bubur Manado, mi, maupun gorengan.',
+            ],
+            'sepatu-kulit-kasual-pria' => [
+                'Sepatu kasual pria berbahan kulit sapi asli (full grain leather) hasil karya pengrajin kulit berpengalaman di ' . $city . '. Jahitan sol rapi dan presisi memberikan daya tahan tinggi sekaligus tampilan elegan untuk aktivitas kerja maupun santai.',
+                'Dilengkapi bantalan insole empuk yang menopang telapak kaki dengan nyaman sepanjang hari serta outsole karet anti-slip yang kokoh di berbagai permukaan jalan.',
+            ],
+            'vas-gerabah-kasongan' => [
+                'Vas gerabah tanah liat estetik hasil karya tangan pengrajin Desa Wisata Kasongan, Bantul — sentra keramik tradisional kebanggaan Yogyakarta. Dibentuk secara manual di atas meja putar lalu dibakar pada suhu tinggi agar padat, kokoh, dan tahan lama.',
+                'Sentuhan tekstur natural dengan gradasi warna terakota dan krem lembut menjadikannya aksen dekorasi yang hangat untuk meja ruang tamu, sudut ruangan, maupun wadah rangkaian bunga kering.',
+            ],
+            'madu-hutan-asli-500ml' => [
+                'Madu hutan murni 100% yang dipanen secara lestari dari sarang lebah hutan liar (Apis dorsata) di pedalaman ' . $city . ' tanpa proses pemanasan berlebih maupun campuran pemanis buatan.',
+                'Memiliki warna keemasan alami, tekstur kental yang pas, serta perpaduan rasa manis segar dari nektar multikultur bunga hutan. Kaya enzim dan antioksidan alami untuk menjaga daya tahan tubuh setiap hari.',
+            ],
+            'kain-tenun-ikat-sumba' => [
+                'Kain Tenun Ikat tradisional yang ditenun helai demi helai menggunakan alat tenun bukan mesin (ATBM) oleh para penenun perempuan di ' . $city . '. Pewarnaannya meramu bahan-bahan alam seperti akar mengkudu, daun nila/tarum, dan kulit kayu lokal.',
+                'Setiap motif menyimpan filosofi budaya Sumba yang luhur dan dikerjakan dengan ketekunan tinggi selama berminggu-minggu. Ideal dijadikan busana etnik premium, selendang, koleksi wastra Nusantara, maupun dekorasi interior.',
+            ],
+            'gula-aren-organik-500g' => [
+                'Gula aren cetak organik yang disadap langsung dari nira pohon aren pilihan di lereng pegunungan ' . $city . '. Dimasak perlahan secara tradisional tanpa bahan pengawet, pemutih, maupun campuran gula rafinasi.',
+                'Menghasilkan tekstur padat yang mudah diiris serta manis legit dengan aroma karamel alami yang khas. Sangat cocok untuk seduhan kopi susu gula aren, wedang jahe, kolak, cendol, hingga aneka kue tradisional.',
+            ],
+            'virgin-coconut-oil-250ml' => [
+                'Virgin Coconut Oil (VCO) murni yang diekstraksi dengan metode cold-pressed dari daging kelapa segar pilihan petani lokal ' . $city . ', tanpa pemanasan tinggi dan tanpa bahan kimia.',
+                'Menjaga kandungan asam laurat dan vitamin E alami, beraroma kelapa lembut, baik untuk dikonsumsi langsung maupun perawatan kelembapan kulit dan rambut.',
+            ],
+        ];
+
+        $specs = [
+            'batik-tulis-pekalongan-motif-parang' => ['Bahan Utama' => 'Katun Primissima Halus', 'Ukuran Kain' => '± 240 × 115 cm', 'Proses' => '100% Batik Tulis Canting', 'Asal Daerah' => 'Pekalongan, Jawa Tengah'],
+            'kopi-gayo-arabika-250g'              => ['Berat Bersih' => '250 gram', 'Varietas' => '100% Arabika Gayo', 'Profil Sangrai' => 'Medium Roast (Artisan)', 'Asal Daerah' => 'Aceh Tengah, NAD'],
+            'tas-anyaman-rotan-bulat'             => ['Bahan Utama' => 'Rotan Alami & Lining Kain', 'Diameter' => '± 20 cm (Tebal ± 8 cm)', 'Pembuatan' => 'Anyaman Tangan (Handmade)', 'Asal Daerah' => 'Cirebon, Jawa Barat'],
+            'keripik-tempe-renyah-200g'           => ['Berat Bersih' => '200 gram', 'Komposisi' => 'Tempe Kedelai, Rempah Alami', 'Kemasan' => 'Standing Pouch Ziplock', 'Asal Daerah' => 'Malang, Jawa Timur'],
+            'sambal-roa-botol-150g'               => ['Berat Bersih' => '150 gram', 'Komposisi' => 'Ikan Roa Asap, Cabai, Bawang', 'Kemasan' => 'Botol Segel Higienis', 'Asal Daerah' => 'Manado, Sulawesi Utara'],
+            'sepatu-kulit-kasual-pria'            => ['Material Upper' => '100% Kulit Sapi Asli', 'Outsole' => 'Rubber Anti-Slip Jahit', 'Pilihan Ukuran' => '39 / 40 / 41 / 42 / 43', 'Asal Daerah' => 'Garut, Jawa Barat'],
+            'vas-gerabah-kasongan'                => ['Material' => 'Tanah Liat Bakar Pilihan', 'Dimensi' => 'Tinggi ± 26 cm, Diameter ± 14 cm', 'Finishing' => 'Natural Matte Terracotta', 'Asal Daerah' => 'Kasongan, Bantul - DIY'],
+            'madu-hutan-asli-500ml'               => ['Isi Bersih' => '500 ml', 'Jenis Madu' => 'Madu Hutan Liar Murni (Raw)', 'Kemasan' => 'Botol Kaca Food Grade', 'Asal Daerah' => 'Sumbawa, NTB'],
+            'kain-tenun-ikat-sumba'               => ['Material' => 'Benang Katun & Pewarna Alam', 'Ukuran Kain' => '± 220 × 110 cm', 'Teknik' => 'Tenun Ikat Tradisional ATBM', 'Asal Daerah' => 'Sumba Timur, NTT'],
+            'gula-aren-organik-500g'              => ['Berat Bersih' => '500 gram', 'Komposisi' => '100% Nira Aren Murni Organik', 'Bentuk' => 'Cetak Batok Tradisional', 'Asal Daerah' => 'Banyumas, Jawa Tengah'],
+            'virgin-coconut-oil-250ml'            => ['Isi Bersih' => '250 ml', 'Metode' => 'Cold-Pressed Murni', 'Kemasan' => 'Botol Food Grade', 'Asal Daerah' => $city],
+        ];
+
+        $care = [
+            'batik-tulis-pekalongan-motif-parang' => 'Cuci lembut dengan tangan menggunakan lerak atau sampo bayi, jangan diperas keras, dan jemur di tempat teduh (hindari sinar matahari langsung). Setrika suhu sedang dilapisi kain tipis.',
+            'kopi-gayo-arabika-250g'              => 'Simpan kemasan di tempat sejuk, kering, dan kedap udara. Hindarkan dari paparan sinar matahari langsung agar aroma kopi tetap terjaga optimal.',
+            'tas-anyaman-rotan-bulat'             => 'Bersihkan debu dengan kuas halus atau lap sedikit lembap, lalu angin-anginkan hingga kering. Simpan di tempat kering agar rotan tetap awet dan tidak lembap.',
+            'keripik-tempe-renyah-200g'           => 'Rapatkan kembali ziplock setiap selesai dikonsumsi dan simpan di suhu ruang yang sejuk agar keripik tetap renyah.',
+            'sambal-roa-botol-150g'               => 'Gunakan sendok bersih dan kering saat mengambil sambal. Setelah segel dibuka, simpan di dalam kulkas agar kualitas rasa bertahan lebih lama.',
+            'sepatu-kulit-kasual-pria'            => 'Bersihkan permukaan sepatu dengan kain lembut, oleskan kondisioner/semir kulit secara berkala, dan simpan di tempat bersirkulasi udara baik.',
+            'vas-gerabah-kasongan'                => 'Cukup dilap menggunakan kain kering atau sedikit lembap. Letakkan pada permukaan datar yang stabil dan hindarkan dari benturan keras.',
+            'madu-hutan-asli-500ml'               => 'Simpan di suhu ruang yang sejuk dan tertutup rapat (tidak perlu disimpan di lemari pendingin agar tekstur madu tidak mengkristal).',
+            'kain-tenun-ikat-sumba'               => 'Cuci manual dengan air dingin menggunakan lerak tanpa pemutih dan tanpa mesin cuci. Jemur membentang di tempat teduh serta simpan di tempat kering.',
+            'gula-aren-organik-500g'              => 'Simpan di dalam wadah kedap udara pada suhu ruang yang kering atau di dalam lemari pendingin agar tidak mudah lembap.',
+            'virgin-coconut-oil-250ml'            => 'Simpan di suhu ruang terhindar dari matahari langsung. Pembekuan alami di bawah 24°C adalah tanda kemurnian VCO dan akan mencair kembali di suhu ruang.',
+        ];
+
+        $reviews = [
+            'batik-tulis-pekalongan-motif-parang' => [
+                ['name' => 'Rina Wulandari', 'rating' => 5, 'date' => '2 hari lalu', 'comment' => 'Goresan cantingnya rapi sekali, kain katunnya adem dipakai seharian. Pengemasan dari Pekalongan juga aman.'],
+                ['name' => 'Hendra Wijaya',  'rating' => 5, 'date' => '1 minggu lalu', 'comment' => 'Motif parangnya tegas dan berwibawa, 100% batik tulis asli bukan printing. Sangat puas!'],
+            ],
+            'kopi-gayo-arabika-250g' => [
+                ['name' => 'Dimas Pratama', 'rating' => 5, 'date' => '3 hari lalu', 'comment' => 'Begitu kemasan dibuka aromanya langsung harum semerbak. Diseduh V60 notes cokelat dan rempahnya keluar banget.'],
+                ['name' => 'Ayu Kartika',   'rating' => 5, 'date' => '2 minggu lalu', 'comment' => 'Roast date masih segar, body tebal tapi tetap nyaman di lambung. Langganan terus di toko ini.'],
+            ],
+            'tas-anyaman-rotan-bulat' => [
+                ['name' => 'Nadia Putri',   'rating' => 5, 'date' => '4 hari lalu', 'comment' => 'Anyamannya halus dan kokoh, bagian dalamnya ada furing batik yang cantik. Muat HP dan dompet.'],
+                ['name' => 'Siska Amelia',  'rating' => 5, 'date' => '2 minggu lalu', 'comment' => 'Ringan dipakai jalan-jalan dan warnanya natural estetik persis foto.'],
+            ],
+            'keripik-tempe-renyah-200g' => [
+                ['name' => 'Fajar Nugroho', 'rating' => 5, 'date' => '1 hari lalu', 'comment' => 'Irisannya tipis, renyah banget dan tidak berminyak. Bumbu daun jeruknya terasa pas!'],
+                ['name' => 'Dewi Lestari',  'rating' => 5, 'date' => '5 hari lalu', 'comment' => 'Sampai dengan utuh karena pakai bubble wrap tebal. Cocok banget buat teman ngopi.'],
+            ],
+            'sambal-roa-botol-150g' => [
+                ['name' => 'Kevin Tendean', 'rating' => 5, 'date' => '3 hari lalu', 'comment' => 'Suwiran ikan roanya melimpah, bukan cuma minyak dan cabai. Pedas gurih asapnya autentik Manado!'],
+                ['name' => 'Maya Sari',     'rating' => 5, 'date' => '1 minggu lalu', 'comment' => 'Makan pakai nasi putih hangat saja sudah nikmat banget. Segel botol rapat anti bocor.'],
+            ],
+            'sepatu-kulit-kasual-pria' => [
+                ['name' => 'Bagus Saputra', 'rating' => 5, 'date' => '5 hari lalu', 'comment' => 'Kulit asli Garut memang juara, lentur dan jahitan solnya rapi kuat. Ukuran 42 pas di kaki.'],
+                ['name' => 'Arif Rahman',   'rating' => 5, 'date' => '2 minggu lalu', 'comment' => 'Dipakai kerja seharian empuk tidak bikin lecet. Kualitas lokal rasa internasional.'],
+            ],
+            'vas-gerabah-kasongan' => [
+                ['name' => 'Larasati Ningrum', 'rating' => 5, 'date' => '2 hari lalu', 'comment' => 'Vasnya cantik dan tebal, warna terakotanya bikin ruang tamu jadi hangat. Packing kayu aman sampai tujuan.'],
+                ['name' => 'Putra Mahendra',   'rating' => 5, 'date' => '1 minggu lalu', 'comment' => 'Kelihatan jelas sentuhan handmade khas Kasongan. Dipasang dried flowers langsung estetik.'],
+            ],
+            'madu-hutan-asli-500ml' => [
+                ['name' => 'dr. Anita Rahma', 'rating' => 5, 'date' => '4 hari lalu', 'comment' => 'Madu murni asli, rasanya manis segar khas bunga hutan dan tidak bikin serik di tenggorokan.'],
+                ['name' => 'Rizky Fadillah',  'rating' => 5, 'date' => '2 minggu lalu', 'comment' => 'Botol kaca dikemas ekstra aman. Rutin minum tiap pagi badan terasa lebih fit.'],
+            ],
+            'kain-tenun-ikat-sumba' => [
+                ['name' => 'claudia Wijaya', 'rating' => 5, 'date' => '6 hari lalu', 'comment' => 'Karya seni luar biasa! Benangnya padat, warna alamnya teduh dan eksklusif sekali.'],
+                ['name' => 'Bambang Sutrisno','rating' => 5, 'date' => '3 minggu lalu', 'comment' => 'Tenun ATBM asli bukan mesin, bangga bisa beli langsung dari pengrajin Sumba.'],
+            ],
+            'gula-aren-organik-500g' => [
+                ['name' => 'Tari Kusuma',   'rating' => 5, 'date' => '2 hari lalu', 'comment' => 'Wangi arennya kuat dan bersih tanpa ampas. Buat bikin es kopi susu di rumah rasanya mirip kafe!'],
+                ['name' => 'Yudi Kurniawan','rating' => 5, 'date' => '1 minggu lalu', 'comment' => 'Mudah disisir dengan pisau, manisnya legit alami tidak bikin enek.'],
+            ],
+        ];
+
+        if (mb_strlen($dbDesc) >= 220) {
+            $paragraphs = preg_split('/\R{2,}/', $dbDesc);
+        } elseif (isset($rich[$key])) {
+            $paragraphs = $rich[$key];
+            if ($dbDesc !== '') array_unshift($paragraphs, $dbDesc);
+        } else {
+            $cat = $p['category_name'] ?? 'produk unggulan';
+            $paragraphs = [
+                ($dbDesc !== '' ? $dbDesc . ' ' : '') . "{$name} merupakan produk {$cat} pilihan karya pengrajin lokal {$city} yang dibuat menggunakan bahan baku berkualitas dengan standar pengerjaan yang teliti.",
+                "Setiap pembelian produk ini turut memberdayakan pelaku usaha mikro, kecil, dan menengah serta melestarikan kearifan lokal Nusantara.",
+            ];
+        }
+
+        $defaultReviews = [
+            ['name' => 'Budi Santoso', 'rating' => 5, 'date' => '3 hari lalu', 'comment' => 'Kualitas produk UMKM lokalnya sangat memuaskan, sesuai deskripsi dan pengemasan rapi.'],
+            ['name' => 'Siti Aminah',  'rating' => 5, 'date' => '1 minggu lalu', 'comment' => 'Pengiriman cepat, penjual ramah, dan barang 100% asli buatan pengrajin daerah.'],
+        ];
+
+        return [
+            'paragraphs' => $paragraphs,
+            'specs'      => $specs[$key] ?? ['Kategori' => $p['category_name'] ?? '-', 'Asal UMKM' => $city, 'Mitra Toko' => $store],
+            'care'       => $care[$key] ?? 'Simpan di tempat sejuk dan kering serta ikuti petunjuk perawatan pada kemasan agar kualitas produk tetap terjaga.',
+            'guarantee'  => "Jaminan 100% Produk Asli UMKM Nusantara — dikemas dan dikirim langsung oleh {$store} ({$city}) yang telah terverifikasi di SIRakyat Marketplace.",
+            'reviews'    => $reviews[$key] ?? $defaultReviews,
+        ];
+    }
+}

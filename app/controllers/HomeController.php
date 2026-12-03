@@ -1,18 +1,80 @@
 <?php
 /**
- * HomeController: placeholder sementara. Beranda sebenarnya dikerjakan di branch UI Pembeli.
+ * HomeController: beranda, katalog (kategori & pencarian), dan detail produk.
  */
 class HomeController extends Controller
 {
     public function index(): void
     {
-        $user = Session::user();
-        echo '<h1>' . APP_NAME . '</h1>';
-        if ($user) {
-            echo '<p>Halo, ' . htmlspecialchars($user['name']) . ' (' . htmlspecialchars($user['role']) . ')</p>';
-            echo '<p><a href="' . BASE_URL . '/auth/logout">Logout</a></p>';
-        } else {
-            echo '<p><a href="' . BASE_URL . '/auth/login">Masuk</a> | <a href="' . BASE_URL . '/auth/register">Daftar</a></p>';
+        $produk = $this->model('ProdukModel');
+        $kategori = $this->model('KategoriModel');
+
+        // Filter kategori via ?category=slug (semua produk tetap dirender; yang tidak cocok disembunyikan,
+        // sehingga JavaScript bisa memfilter instan tanpa reload)
+        $activeSlug = preg_replace('/[^a-z0-9\-]/', '', strtolower($_GET['category'] ?? ''));
+        if ($activeSlug !== '' && !$kategori->findBySlug($activeSlug)) {
+            $activeSlug = '';
         }
+
+        $this->view('home/index', [
+            'title'       => 'Beranda',
+            'activeSlug'  => $activeSlug,
+            'categories'  => $kategori->all(),
+            'promo'       => $produk->promo(10),
+            'recommended' => $produk->recommended(10),
+        ]);
+    }
+
+    /** /home/kategori/{slug} */
+    public function kategori(string $slug = ''): void
+    {
+        $kategori = $this->model('KategoriModel');
+        $cat = $kategori->findBySlug($slug);
+        if (!$cat) {
+            http_response_code(404);
+            die('404 - Kategori tidak ditemukan.');
+        }
+        $this->view('home/katalog', [
+            'title'    => $cat['name'],
+            'heading'  => 'Kategori: ' . $cat['name'],
+            'products' => $this->model('ProdukModel')->search((int) $cat['id']),
+            'keyword'  => '',
+        ]);
+    }
+
+    /** /home/cari?q=kata */
+    public function cari(): void
+    {
+        $q = trim($_GET['q'] ?? '');
+        $this->view('home/katalog', [
+            'title'    => 'Pencarian',
+            'heading'  => $q !== '' ? 'Hasil pencarian: "' . $q . '"' : 'Semua Produk',
+            'products' => $this->model('ProdukModel')->search(null, $q),
+            'keyword'  => $q,
+        ]);
+    }
+
+    /** /home/detail/{slug} */
+    public function detail(string $slug = ''): void
+    {
+        $produk = $this->model('ProdukModel');
+        $product = $produk->findBySlug($slug);
+        if (!$product) {
+            http_response_code(404);
+            die('404 - Produk tidak ditemukan.');
+        }
+
+        $wished = false;
+        if (Session::isLoggedIn()) {
+            $wished = $this->model('WishlistModel')->has(Session::userId(), (int) $product['id']);
+        }
+
+        $this->view('products/detail', [
+            'title'   => $product['name'],
+            'product' => $product,
+            'wished'  => $wished,
+            'related' => $produk->related((int) $product['category_id'], (int) $product['id']),
+            'reviews' => $this->model('ReviewModel')->byProduct((int) $product['id']),
+        ]);
     }
 }
