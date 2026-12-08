@@ -90,11 +90,11 @@
     }, 1000);
 })();
 
-// ---------- 3. Filter Kategori Pill Kapsul Instan ----------
+// ---------- 3. Filter Kategori Beranda Instan (Ikon Ruparupa & Pill) ----------
 (function () {
     var bar = document.getElementById('cat-bar');
     if (!bar) return;
-    var pills = bar.querySelectorAll('.cat-pill');
+    var pills = bar.querySelectorAll('[data-category]');
 
     function applyFilter(slug) {
         pills.forEach(function (p) {
@@ -128,7 +128,7 @@
         applyFilter(m ? decodeURIComponent(m[1]) : '');
     });
 
-    var active = bar.querySelector('.cat-pill.is-active');
+    var active = bar.querySelector('[data-category].is-active');
     applyFilter(active ? (active.getAttribute('data-category') || '') : '');
 })();
 
@@ -409,6 +409,299 @@
                 var v = (+input.value || 1) + (btn.dataset.step === '+' ? 1 : -1);
                 input.value = Math.min(max, Math.max(min, v));
             });
+        });
+    });
+})();
+
+// ---------- 6. Interaktivitas Halaman Checkout (Kurir, Pembayaran, Voucher AJAX & Preview Bukti) ----------
+(function () {
+    var form = document.getElementById('checkout-form');
+    if (!form) return;
+
+    var subtotal = parseFloat(form.getAttribute('data-subtotal') || '0') || 0;
+    var promoUrl = form.getAttribute('data-promo-url') || '';
+    var shippingCost = 0;
+    var discountAmount = 0;
+
+    var shipText = document.getElementById('co-shipping-text');
+    var discRow = document.getElementById('co-discount-row');
+    var discText = document.getElementById('co-discount-text');
+    var totalEl = document.getElementById('co-grand-total');
+
+    var promoInput = document.getElementById('promo_code');
+    var applyBtn = document.getElementById('apply-voucher-btn');
+    var voucherMsg = document.getElementById('voucher-msg');
+
+    var payInstText = document.getElementById('pay-instruction-text');
+    var proofWrap = document.getElementById('proof-upload-wrap');
+    var proofInput = document.getElementById('payment_proof');
+    var proofPreview = document.getElementById('proof-preview');
+
+    function rupiah(n) {
+        return 'Rp' + Math.max(0, Math.round(n)).toLocaleString('id-ID');
+    }
+
+    function recalc() {
+        if (shipText) {
+            shipText.textContent = shippingCost > 0 ? rupiah(shippingCost) : 'Gratis';
+            shipText.classList.toggle('text-green', shippingCost === 0);
+        }
+        if (discRow && discText) {
+            discRow.hidden = discountAmount <= 0;
+            discText.textContent = '-' + rupiah(discountAmount);
+        }
+        if (totalEl) {
+            totalEl.textContent = rupiah(subtotal - discountAmount + shippingCost);
+        }
+    }
+
+    form.querySelectorAll('input[name="courier"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            shippingCost = parseFloat(radio.getAttribute('data-cost') || '0') || 0;
+            recalc();
+        });
+    });
+
+    form.querySelectorAll('input[name="payment_method"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            if (payInstText) payInstText.textContent = radio.getAttribute('data-info') || '';
+            if (proofWrap) proofWrap.hidden = radio.value.indexOf('COD') !== -1;
+        });
+    });
+
+    if (proofInput && proofPreview) {
+        proofInput.addEventListener('change', function () {
+            var file = proofInput.files && proofInput.files[0];
+            if (!file) { proofPreview.hidden = true; return; }
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                proofPreview.src = ev.target.result;
+                proofPreview.hidden = false;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function checkVoucher(code) {
+        if (!promoUrl) return;
+        var fd = new FormData();
+        fd.append('code', code);
+        fetch(promoUrl, { method: 'POST', body: fd })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (voucherMsg) {
+                    voucherMsg.hidden = false;
+                    voucherMsg.className = 'voucher-msg ' + (data.ok ? 'voucher-msg--ok' : 'voucher-msg--err');
+                    voucherMsg.textContent = data.message || '';
+                }
+                discountAmount = data.ok ? (parseFloat(data.discount) || 0) : 0;
+                recalc();
+            })
+            .catch(function () {
+                if (voucherMsg) {
+                    voucherMsg.hidden = false;
+                    voucherMsg.className = 'voucher-msg voucher-msg--err';
+                    voucherMsg.textContent = 'Gagal memeriksa kode voucher.';
+                }
+            });
+    }
+
+    if (applyBtn && promoInput) {
+        applyBtn.addEventListener('click', function () {
+            checkVoucher(promoInput.value.trim());
+        });
+    }
+
+    form.querySelectorAll('[data-pick-voucher]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            var code = chip.getAttribute('data-pick-voucher') || '';
+            if (promoInput) promoInput.value = code;
+            checkVoucher(code);
+        });
+    });
+
+    recalc();
+})();
+
+// ---------- 7. Preview Foto Profil (Akun Saya) & Modal Scan (Bottom Bar Mobile) ----------
+(function () {
+    // Preview foto avatar instan saat user memilih file
+    var avatarInput = document.getElementById('avatar-file');
+    var avatarImg = document.getElementById('avatar-preview-img');
+    var avatarInit = document.getElementById('avatar-initial');
+    if (avatarInput && avatarImg) {
+        avatarInput.addEventListener('change', function () {
+            var file = avatarInput.files && avatarInput.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                avatarImg.src = ev.target.result;
+                avatarImg.style.display = 'block';
+                if (avatarInit) avatarInit.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // Buka/tutup Modal Scan dari Bottom Navigation Mobile
+    var scanModal = document.getElementById('scan-modal');
+    var openScan = document.getElementById('open-scan-modal');
+    if (scanModal && openScan) {
+        openScan.addEventListener('click', function () {
+            scanModal.hidden = false;
+        });
+        scanModal.querySelectorAll('[data-close-scan]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                scanModal.hidden = true;
+            });
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && !scanModal.hidden) scanModal.hidden = true;
+        });
+    }
+})();
+
+// ---------- 8. Interaktivitas Halaman Wishlist (Cari, Mode Ubah, Drawer Filter & Urutkan) ----------
+(function () {
+    var grid = document.getElementById('rw-grid');
+    if (!grid) return;
+
+    var panel = document.getElementById('rw-panel');
+    var searchInput = document.getElementById('rw-search-input');
+    var searchClear = document.getElementById('rw-search-clear');
+    var noMatch = document.getElementById('rw-no-match');
+    var sortLabel = document.getElementById('rw-sort-label');
+
+    var drawer = document.getElementById('rw-filter-drawer');
+    var openFilterBtn = document.getElementById('rw-open-filter');
+    var openSortBtn = document.getElementById('rw-open-sort');
+    var resetBtn = document.getElementById('rw-filter-reset');
+    var applyBtn = document.getElementById('rw-filter-apply');
+
+    var state = { query: '', sort: 'default', stock: 'all', cats: [] };
+    var sortNames = {
+        default: 'Urutkan',
+        popular: 'Populer',
+        price_asc: 'Termurah',
+        price_desc: 'Termahal'
+    };
+
+    // Toggle mode Ubah (munculkan tombol hapus x di semua kartu)
+    document.querySelectorAll('[data-wish-edit-toggle]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (!panel) return;
+            var editing = panel.classList.toggle('is-editing');
+            document.querySelectorAll('[data-wish-edit-toggle]').forEach(function (b) {
+                b.textContent = editing ? 'Selesai' : 'Ubah';
+            });
+        });
+    });
+
+    function renderWishlist() {
+        var cards = Array.prototype.slice.call(grid.querySelectorAll('.rw-card'));
+
+        // Urutkan kartu
+        cards.sort(function (a, b) {
+            if (state.sort === 'price_asc') return (+a.dataset.price) - (+b.dataset.price);
+            if (state.sort === 'price_desc') return (+b.dataset.price) - (+a.dataset.price);
+            if (state.sort === 'popular') return (+b.dataset.sold) - (+a.dataset.sold);
+            return (+a.dataset.idx) - (+b.dataset.idx);
+        });
+        cards.forEach(function (c) { grid.appendChild(c); });
+
+        // Filter kartu
+        var visible = 0;
+        var q = state.query.toLowerCase();
+        cards.forEach(function (c) {
+            var matchQuery = !q || (c.dataset.name || '').indexOf(q) !== -1;
+            var matchStock = state.stock === 'all' || c.dataset.stock === state.stock;
+            var matchCat = !state.cats.length || state.cats.indexOf(c.dataset.cat) !== -1;
+            var show = matchQuery && matchStock && matchCat;
+            c.hidden = !show;
+            if (show) visible++;
+        });
+        if (noMatch) noMatch.hidden = visible > 0;
+        if (sortLabel) sortLabel.textContent = sortNames[state.sort] || 'Urutkan';
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            state.query = searchInput.value.trim();
+            if (searchClear) searchClear.hidden = state.query === '';
+            renderWishlist();
+        });
+    }
+    if (searchClear && searchInput) {
+        searchClear.addEventListener('click', function () {
+            searchInput.value = '';
+            state.query = '';
+            searchClear.hidden = true;
+            renderWishlist();
+            searchInput.focus();
+        });
+    }
+
+    function openDrawer() { if (drawer) drawer.hidden = false; }
+    function closeDrawer() { if (drawer) drawer.hidden = true; }
+
+    if (openFilterBtn) openFilterBtn.addEventListener('click', openDrawer);
+    if (openSortBtn) openSortBtn.addEventListener('click', openDrawer);
+    document.querySelectorAll('[data-close-rw-drawer]').forEach(function (el) {
+        el.addEventListener('click', closeDrawer);
+    });
+
+    if (drawer) {
+        drawer.querySelectorAll('#rw-sort-chips .rw-chip').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                drawer.querySelectorAll('#rw-sort-chips .rw-chip').forEach(function (c) {
+                    c.classList.remove('is-active');
+                });
+                chip.classList.add('is-active');
+                state.sort = chip.getAttribute('data-sort') || 'default';
+            });
+        });
+
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function () {
+                state.sort = 'default';
+                state.stock = 'all';
+                state.cats = [];
+                drawer.querySelectorAll('#rw-sort-chips .rw-chip').forEach(function (c, i) {
+                    c.classList.toggle('is-active', i === 0);
+                });
+                var allRadio = drawer.querySelector('input[name="rw_stock"][value="all"]');
+                if (allRadio) allRadio.checked = true;
+                drawer.querySelectorAll('input[name="rw_cat"]').forEach(function (cb) { cb.checked = false; });
+                renderWishlist();
+            });
+        }
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', function () {
+                var checkedRadio = drawer.querySelector('input[name="rw_stock"]:checked');
+                state.stock = checkedRadio ? checkedRadio.value : 'all';
+                state.cats = Array.prototype.slice.call(drawer.querySelectorAll('input[name="rw_cat"]:checked'))
+                    .map(function (cb) { return cb.value; });
+                renderWishlist();
+                closeDrawer();
+            });
+        }
+    }
+})();
+
+// ---------- 9. Shortcut Lingkaran Pastel Tokopedia -> Filter Tab Kategori Instan ----------
+(function () {
+    var feed = document.getElementById('for-you-feed');
+    var bar = document.getElementById('cat-bar');
+    if (!feed || !bar) return;
+
+    document.querySelectorAll('[data-shortcut-cat]').forEach(function (link) {
+        link.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var slug = link.getAttribute('data-shortcut-cat') || '';
+            var targetTab = bar.querySelector('[data-category="' + slug + '"]') || bar.querySelector('[data-category=""]');
+            if (targetTab) targetTab.click();
+            feed.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     });
 })();
