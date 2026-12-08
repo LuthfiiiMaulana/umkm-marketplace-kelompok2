@@ -20,8 +20,8 @@ class HomeController extends Controller
             'title'       => 'Beranda',
             'activeSlug'  => $activeSlug,
             'categories'  => $kategori->all(),
-            'promo'       => $produk->promo(10),
-            'recommended' => $produk->recommended(10),
+            'promo'       => $produk->promo(12),
+            'recommended' => $produk->recommended(24),
         ]);
     }
 
