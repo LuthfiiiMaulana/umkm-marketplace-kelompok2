@@ -83,7 +83,7 @@ $heroSlides = [
         </div>
 
         <div class="hero__side">
-            <a href="<?= BASE_URL ?>/auth/register" class="hero__card hero__card--mint">
+            <a href="<?= BASE_URL ?>/penjual/bukaToko" class="hero__card hero__card--mint">
                 <div class="hero__card-content">
                     <h3>Buka toko gratis</h3>
                     <p>Daftar jadi penjual dalam 5 menit</p>
