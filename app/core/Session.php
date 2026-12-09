@@ -18,17 +18,37 @@ class Session
     {
         session_regenerate_id(true);
         $_SESSION['user'] = [
-            'id'    => (int) $user['id'],
-            'name'  => $user['name'],
-            'email' => $user['email'],
-            'role'  => $user['role'],
+            'id'     => (int) $user['id'],
+            'name'   => $user['name'],
+            'email'  => $user['email'],
+            'role'   => $user['role'],
+            'avatar' => $user['avatar'] ?? null,
         ];
     }
 
-    public static function user(): ?array { return $_SESSION['user'] ?? null; }
-    public static function isLoggedIn(): bool { return isset($_SESSION['user']); }
-    public static function role(): ?string { return $_SESSION['user']['role'] ?? null; }
-    public static function userId(): ?int { return $_SESSION['user']['id'] ?? null; }
+    /** Perbarui data session user (misalnya setelah edit nama/avatar). */
+    public static function refreshUser(array $fields): void
+    {
+        if (isset($_SESSION['user']) && is_array($_SESSION['user'])) {
+            foreach ($fields as $k => $v) {
+                $_SESSION['user'][$k] = $v;
+            }
+        }
+    }
+
+    public static function user(): ?array
+    {
+        return (isset($_SESSION['user']) && is_array($_SESSION['user']) && isset($_SESSION['user']['id']))
+            ? $_SESSION['user']
+            : null;
+    }
+    public static function isLoggedIn(): bool { return self::user() !== null; }
+    public static function role(): ?string { return self::user()['role'] ?? null; }
+    public static function userId(): ?int
+    {
+        $u = self::user();
+        return $u !== null ? (int) $u['id'] : null;
+    }
 
     public static function destroy(): void
     {
