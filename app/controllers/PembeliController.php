@@ -1,10 +1,71 @@
 <?php
 /**
- * PembeliController: aksi pembeli (tahap ini: tambah keranjang & wishlist dari halaman detail).
- * Keranjang, checkout, dan riwayat pesanan dikerjakan di tahap berikutnya.
+ * PembeliController: Favorit (Wishlist), Keranjang, Checkout + Voucher, Riwayat Pesanan, dan Ulasan.
  */
 class PembeliController extends Controller
 {
+    public function index(): void
+    {
+        $this->redirect('pembeli/keranjang');
+    }
+
+    /** GET /pembeli/favorit - Halaman Wishlist Ala Ruparupa (Desktop & Mobile) */
+    public function favorit(): void
+    {
+        Session::requireRole(['buyer', 'seller']);
+        $uid = Session::userId();
+        $items = $this->model('WishlistModel')->itemsByUser($uid);
+        $recommended = $this->model('ProdukModel')->recommended(5);
+        $categories = $this->model('KategoriModel')->all();
+        $user = $this->model('UserModel')->findById($uid);
+        $promos = $this->model('PesananModel')->activePromos();
+
+        $this->view('pembeli/favorit', [
+            'title'       => 'Wishlist Saya',
+            'items'       => $items,
+            'recommended' => $recommended,
+            'categories'  => $categories,
+            'user'        => $user,
+            'promoCount'  => count($promos),
+        ]);
+    }
+
+    /** GET /pembeli/keranjang - Halaman Keranjang Belanja */
+    public function keranjang(): void
+    {
+        Session::requireRole(['buyer', 'seller']);
+        $uid = Session::userId();
+        $items = $this->model('KeranjangModel')->itemsByUser($uid);
+        $promos = $this->model('PesananModel')->activePromos();
+
+        // Kelompokkan item berdasarkan toko (gaya marketplace modern)
+        $grouped = [];
+        $subtotal = 0.0;
+        $totalQty = 0;
+        foreach ($items as $it) {
+            $sid = (int) $it['store_id'];
+            if (!isset($grouped[$sid])) {
+                $grouped[$sid] = [
+                    'store_name' => $it['store_name'],
+                    'city'       => $it['city'],
+                    'items'      => [],
+                ];
+            }
+            $grouped[$sid]['items'][] = $it;
+            $subtotal += (float) $it['price'] * (int) $it['quantity'];
+            $totalQty += (int) $it['quantity'];
+        }
+
+        $this->view('pembeli/keranjang', [
+            'title'    => 'Keranjang Belanja',
+            'items'    => $items,
+            'grouped'  => $grouped,
+            'subtotal' => $subtotal,
+            'totalQty' => $totalQty,
+            'promos'   => $promos,
+        ]);
+    }
+
     /** POST /pembeli/tambahKeranjang */
     public function tambahKeranjang(): void
     {
@@ -15,9 +76,40 @@ class PembeliController extends Controller
             Session::flash('error', 'Stok produk habis.');
         } else {
             $this->model('KeranjangModel')->add(Session::userId(), (int) $product['id'], $qty, (int) $product['stock']);
-            Session::flash('success', 'Produk ditambahkan ke keranjang.');
+            Session::flash('success', 'Produk "' . $product['name'] . '" berhasil masuk ke keranjang.');
+        }
+
+        if (!empty($_POST['redirect_to']) && $_POST['redirect_to'] === 'keranjang') {
+            $this->redirect('pembeli/keranjang');
+        }
+        if (!empty($_POST['redirect_to']) && $_POST['redirect_to'] === 'favorit') {
+            $this->redirect('pembeli/favorit');
         }
         $this->redirect('home/detail/' . rawurlencode($product['slug']));
+    }
+
+    /** POST /pembeli/updateKeranjang */
+    public function updateKeranjang(): void
+    {
+        $this->guardPostRole();
+        $cartId = (int) ($_POST['cart_id'] ?? 0);
+        $qty = (int) ($_POST['quantity'] ?? 1);
+        if ($cartId > 0) {
+            $this->model('KeranjangModel')->updateQuantity(Session::userId(), $cartId, $qty);
+        }
+        $this->redirect('pembeli/keranjang');
+    }
+
+    /** POST /pembeli/hapusKeranjang */
+    public function hapusKeranjang(): void
+    {
+        $this->guardPostRole();
+        $cartId = (int) ($_POST['cart_id'] ?? 0);
+        if ($cartId > 0) {
+            $this->model('KeranjangModel')->remove(Session::userId(), $cartId);
+            Session::flash('success', 'Produk dihapus dari keranjang.');
+        }
+        $this->redirect('pembeli/keranjang');
     }
 
     /** POST /pembeli/wishlist */
@@ -25,8 +117,288 @@ class PembeliController extends Controller
     {
         $product = $this->guardAndFindProduct();
         $added = $this->model('WishlistModel')->toggle(Session::userId(), (int) $product['id']);
-        Session::flash('success', $added ? 'Ditambahkan ke favorit.' : 'Dihapus dari favorit.');
+        Session::flash('success', $added ? 'Disimpan ke daftar Favorit Anda.' : 'Dihapus dari daftar Favorit.');
+
+        $back = $_POST['redirect_to'] ?? '';
+        if ($back === 'favorit') {
+            $this->redirect('pembeli/favorit');
+        }
+        if ($back === 'home') {
+            $this->redirect('/');
+        }
         $this->redirect('home/detail/' . rawurlencode($product['slug']));
+    }
+
+    /** GET /pembeli/checkout - Halaman Review & Checkout Sebelum Pembayaran */
+    public function checkout(): void
+    {
+        Session::requireRole(['buyer', 'seller']);
+        $uid = Session::userId();
+        $items = $this->model('KeranjangModel')->itemsByUser($uid);
+        if (!$items) {
+            Session::flash('error', 'Keranjang belanja Anda masih kosong.');
+            $this->redirect('pembeli/keranjang');
+        }
+
+        $subtotal = 0.0;
+        $totalQty = 0;
+        foreach ($items as $it) {
+            $subtotal += (float) $it['price'] * (int) $it['quantity'];
+            $totalQty += (int) $it['quantity'];
+        }
+
+        $user = $this->model('UserModel')->findById($uid);
+        $promos = $this->model('PesananModel')->activePromos();
+
+        $this->view('pembeli/checkout', [
+            'title'    => 'Checkout Pesanan',
+            'items'    => $items,
+            'subtotal' => $subtotal,
+            'totalQty' => $totalQty,
+            'user'     => $user,
+            'promos'   => $promos,
+        ]);
+    }
+
+    /** POST /pembeli/cekPromo - Endpoint JSON validasi voucher di halaman checkout */
+    public function cekPromo(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!Session::isLoggedIn() || !in_array(Session::role(), ['buyer', 'seller'], true)) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'message' => 'Silakan login terlebih dahulu.']);
+            return;
+        }
+        $code = trim($_POST['code'] ?? '');
+        $items = $this->model('KeranjangModel')->itemsByUser(Session::userId());
+        $subtotal = 0.0;
+        foreach ($items as $it) {
+            $subtotal += (float) $it['price'] * (int) $it['quantity'];
+        }
+        $res = $this->model('PesananModel')->validatePromo($code, $subtotal);
+        echo json_encode([
+            'ok'       => $res['ok'],
+            'message'  => $res['message'],
+            'discount' => $res['discount'] ?? 0,
+            'code'     => $res['promo']['code'] ?? '',
+            'percent'  => $res['promo']['discount_percent'] ?? 0,
+        ]);
+    }
+
+    /** POST /pembeli/prosesCheckout */
+    public function prosesCheckout(): void
+    {
+        $this->guardPostRole();
+        $uid = Session::userId();
+        $cartModel = $this->model('KeranjangModel');
+        $items = $cartModel->itemsByUser($uid);
+
+        if (!$items) {
+            Session::flash('error', 'Keranjang belanja kosong.');
+            $this->redirect('pembeli/keranjang');
+        }
+
+        $recipient = trim($_POST['recipient_name'] ?? '');
+        $phone     = trim($_POST['recipient_phone'] ?? '');
+        $address   = trim($_POST['shipping_address'] ?? '');
+        $courier   = trim($_POST['courier'] ?? 'Reguler UMKM');
+        $payMethod = trim($_POST['payment_method'] ?? 'Transfer Bank BCA');
+        $promoCode = trim($_POST['promo_code'] ?? '');
+
+        if ($address === '') {
+            Session::flash('error', 'Alamat pengiriman wajib diisi.');
+            $this->redirect('pembeli/checkout');
+        }
+
+        $fullAddress = ($recipient !== '' ? $recipient : (Session::user()['name'] ?? 'Pembeli'))
+            . ($phone !== '' ? " ({$phone})" : '')
+            . " - {$address} [Kurir: {$courier}]";
+
+        $subtotal = 0.0;
+        foreach ($items as $it) {
+            if ((int) $it['quantity'] > (int) $it['stock']) {
+                Session::flash('error', 'Stok untuk "' . $it['name'] . '" tidak mencukupi.');
+                $this->redirect('pembeli/keranjang');
+            }
+            $subtotal += (float) $it['price'] * (int) $it['quantity'];
+        }
+
+        // Validasi voucher promo jika diisi
+        $pesananModel = $this->model('PesananModel');
+        $promoId = null;
+        $discountAmount = 0.0;
+        if ($promoCode !== '') {
+            $check = $pesananModel->validatePromo($promoCode, $subtotal);
+            if ($check['ok']) {
+                $promoId = (int) $check['promo']['id'];
+                $discountAmount = (float) $check['discount'];
+            } else {
+                Session::flash('error', $check['message']);
+                $this->redirect('pembeli/checkout');
+            }
+        }
+
+        $shippingCost = $courier === 'Kilat Next Day' ? 15000.0 : 0.0; // Gratis ongkir UMKM reguler
+        $totalAmount = max(0.0, $subtotal - $discountAmount + $shippingCost);
+
+        // Upload bukti pembayaran opsional (wajib untuk non-COD jika diunggah)
+        $proofFile = null;
+        if (!empty($_FILES['payment_proof']['name']) && $_FILES['payment_proof']['error'] === UPLOAD_ERR_OK) {
+            $ext = strtolower(pathinfo($_FILES['payment_proof']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                Session::flash('error', 'Format bukti pembayaran harus JPG, PNG, atau WEBP.');
+                $this->redirect('pembeli/checkout');
+            }
+            if ($_FILES['payment_proof']['size'] > 2 * 1024 * 1024) {
+                Session::flash('error', 'Ukuran bukti pembayaran maksimal 2 MB.');
+                $this->redirect('pembeli/checkout');
+            }
+            $dir = BASE_PATH . '/public/img/bukti';
+            if (!is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+            $proofFile = 'bukti_' . $uid . '_' . time() . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
+            move_uploaded_file($_FILES['payment_proof']['tmp_name'], $dir . '/' . $proofFile);
+        }
+
+        $order = $pesananModel->createOrder(
+            $uid,
+            $items,
+            $fullAddress,
+            $payMethod,
+            $proofFile,
+            $promoId,
+            $discountAmount,
+            $totalAmount
+        );
+        $cartModel->clear($uid);
+        $this->log($uid, 'checkout', "Membuat pesanan {$order['order_code']} sebesar Rp" . number_format($totalAmount, 0, ',', '.'));
+
+        Session::flash('success', "Pesanan {$order['order_code']} berhasil dibuat! Silakan pantau status pesanan Anda.");
+        $this->redirect('pembeli/riwayat');
+    }
+
+    /** GET /pembeli/riwayat - Halaman Riwayat & Status Pesanan Pembeli */
+    public function riwayat(): void
+    {
+        Session::requireRole(['buyer', 'seller']);
+        $orders = $this->model('PesananModel')->ordersByUser(Session::userId());
+        $this->view('pembeli/riwayat_pesanan', [
+            'title'  => 'Pesanan Saya',
+            'orders' => $orders,
+        ]);
+    }
+
+    /** GET /pembeli/akun - Halaman Akun Saya (Profil, Foto, Alamat & Pengaturan) */
+    public function akun(): void
+    {
+        Session::requireRole(['buyer', 'seller', 'admin']);
+        $uid = Session::userId();
+        $user = $this->model('UserModel')->findById($uid);
+        $orders = $this->model('PesananModel')->ordersByUser($uid);
+        $wishCount = $this->model('WishlistModel')->countItems($uid);
+        $cartCount = $this->model('KeranjangModel')->countItems($uid);
+
+        $this->view('pembeli/akun', [
+            'title'      => 'Akun Saya',
+            'user'       => $user,
+            'orderCount' => count($orders),
+            'wishCount'  => $wishCount,
+            'cartCount'  => $cartCount,
+        ]);
+    }
+
+    /** POST /pembeli/updateProfil - Simpan perubahan foto profil, nama, nomor HP & alamat */
+    public function updateProfil(): void
+    {
+        if (!$this->isPost()) {
+            $this->redirect('pembeli/akun');
+        }
+        Session::requireRole(['buyer', 'seller', 'admin']);
+        if (!Session::verifyCsrf($_POST['csrf'] ?? null)) {
+            Session::flash('error', 'Sesi tidak valid, silakan coba lagi.');
+            $this->redirect('pembeli/akun');
+        }
+
+        $uid     = Session::userId();
+        $name    = trim($_POST['name'] ?? '');
+        $phone   = trim($_POST['phone'] ?? '');
+        $address = trim($_POST['address'] ?? '');
+
+        if ($name === '') {
+            Session::flash('error', 'Nama lengkap tidak boleh kosong.');
+            $this->redirect('pembeli/akun');
+        }
+        if ($phone !== '' && !preg_match('/^[0-9+\-\s]{8,20}$/', $phone)) {
+            Session::flash('error', 'Format nomor HP tidak valid.');
+            $this->redirect('pembeli/akun');
+        }
+
+        $userModel = $this->model('UserModel');
+        $userModel->updateProfile($uid, $name, $phone !== '' ? $phone : null, $address !== '' ? $address : null);
+        Session::refreshUser(['name' => $name]);
+
+        // Upload foto profil jika dipilih
+        if (!empty($_FILES['avatar']['name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
+            $ext = strtolower(pathinfo($_FILES['avatar']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                Session::flash('error', 'Format foto profil harus JPG, PNG, atau WEBP.');
+                $this->redirect('pembeli/akun');
+            }
+            if ($_FILES['avatar']['size'] > 2 * 1024 * 1024) {
+                Session::flash('error', 'Ukuran foto profil maksimal 2 MB.');
+                $this->redirect('pembeli/akun');
+            }
+            $dir = BASE_PATH . '/public/img/avatar';
+            if (!is_dir($dir)) {
+                mkdir($dir, 0775, true);
+            }
+            $fileName = 'avatar_' . $uid . '_' . time() . '.' . $ext;
+            if (move_uploaded_file($_FILES['avatar']['tmp_name'], $dir . '/' . $fileName)) {
+                $userModel->updateAvatar($uid, $fileName);
+                Session::refreshUser(['avatar' => $fileName]);
+            }
+        }
+
+        $this->log($uid, 'update_profile', 'Memperbarui profil akun.');
+        Session::flash('success', 'Profil akun Anda berhasil diperbarui.');
+        $this->redirect('pembeli/akun');
+    }
+
+    /** POST /pembeli/gantiPassword - Ganti password akun */
+    public function gantiPassword(): void
+    {
+        if (!$this->isPost()) {
+            $this->redirect('pembeli/akun');
+        }
+        Session::requireRole(['buyer', 'seller', 'admin']);
+        if (!Session::verifyCsrf($_POST['csrf'] ?? null)) {
+            Session::flash('error', 'Sesi tidak valid, silakan coba lagi.');
+            $this->redirect('pembeli/akun');
+        }
+
+        $current = $_POST['current_password'] ?? '';
+        $newPass = $_POST['new_password'] ?? '';
+        $confirm = $_POST['confirm_password'] ?? '';
+
+        if (strlen($newPass) < 6) {
+            Session::flash('error', 'Password baru minimal 6 karakter.');
+            $this->redirect('pembeli/akun');
+        }
+        if ($newPass !== $confirm) {
+            Session::flash('error', 'Konfirmasi password baru tidak cocok.');
+            $this->redirect('pembeli/akun');
+        }
+
+        $ok = $this->model('UserModel')->updatePassword(Session::userId(), $current, $newPass);
+        if (!$ok) {
+            Session::flash('error', 'Password lama yang Anda masukkan salah.');
+            $this->redirect('pembeli/akun');
+        }
+
+        $this->log(Session::userId(), 'change_password', 'Mengganti password akun.');
+        Session::flash('success', 'Password berhasil diganti.');
+        $this->redirect('pembeli/akun');
     }
 
     /** POST /pembeli/ulasan */
@@ -45,8 +417,8 @@ class PembeliController extends Controller
         $this->redirect('home/detail/' . rawurlencode($product['slug']));
     }
 
-    /** Wajib POST + CSRF + login (buyer/seller); kembalikan data produk. */
-    private function guardAndFindProduct(): array
+    /** Wajib POST + login buyer/seller + CSRF. */
+    private function guardPostRole(): void
     {
         if (!$this->isPost()) {
             $this->redirect('/');
@@ -56,6 +428,12 @@ class PembeliController extends Controller
             Session::flash('error', 'Sesi tidak valid, silakan coba lagi.');
             $this->redirect('/');
         }
+    }
+
+    /** Wajib POST + CSRF + login (buyer/seller); kembalikan data produk. */
+    private function guardAndFindProduct(): array
+    {
+        $this->guardPostRole();
         $product = $this->model('ProdukModel')->findById((int) ($_POST['product_id'] ?? 0));
         if (!$product) {
             Session::flash('error', 'Produk tidak ditemukan.');
