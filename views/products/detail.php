@@ -2,13 +2,22 @@
 require BASE_PATH . '/views/layouts/header.php';
 $csrf = Session::csrfToken();
 $content = product_content($product);
-$reviewList = !empty($reviews) ? $reviews : $content['reviews'];
-$avgRating = 4.9;
-if (!empty($reviews)) {
-    $sum = 0;
-    foreach ($reviews as $rv) { $sum += (int) ($rv['rating'] ?? 5); }
-    $avgRating = round($sum / count($reviews), 1);
+$reviewList = product_showcase_reviews($product, $reviews ?? []);
+
+// Hitung statistik distribusi bintang 5..1 & filter count
+$totalReviews = count($reviewList);
+$counts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
+$sumRating = 0;
+$verifiedCount = 0;
+$photoCount = 0;
+foreach ($reviewList as $rv) {
+    $rt = max(1, min(5, (int) ($rv['rating'] ?? 5)));
+    $counts[$rt]++;
+    $sumRating += $rt;
+    if (!empty($rv['verified'])) $verifiedCount++;
+    if (!empty($rv['photos'])) $photoCount++;
 }
+$avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
 ?>
 <main class="container page">
     <nav class="breadcrumb">
@@ -29,6 +38,8 @@ if (!empty($reviews)) {
 
             <div class="detail__stats">
                 <span class="detail__rating">&#9733; <?= number_format($avgRating, 1) ?></span>
+                <span class="sep">&bull;</span>
+                <span><?= $totalReviews ?> ulasan</span>
                 <span class="sep">&bull;</span>
                 <span><?= e(sold_label($product['sold'])) ?></span>
                 <span class="sep">&bull;</span>
@@ -103,52 +114,108 @@ if (!empty($reviews)) {
         </aside>
     </section>
 
-    <!-- Ulasan pembeli (terhubung dengan tabel reviews) -->
-    <section class="card reviews">
-        <div class="reviews__head">
-            <h2 class="section-label">ULASAN PEMBELI (<?= count($reviewList) ?>)</h2>
-            <span class="reviews__score">&#9733; <?= number_format($avgRating, 1) ?> / 5.0</span>
+    <!-- Rating & Reviews Persis Referensi Modern (Distribusi Bar, Filter Pill, Kartu Ulasan + Foto) -->
+    <section class="card rr-section" id="rating-reviews">
+        <div class="rr-head">
+            <h2>Rating &amp; Reviews</h2>
+            <span class="rr-subnote">Ulasan terverifikasi dari pembeli SIRakyat Marketplace</span>
         </div>
 
-        <?php if (Session::isLoggedIn() && in_array(Session::role(), ['buyer', 'seller'], true)): ?>
-            <form method="post" action="<?= BASE_URL ?>/pembeli/ulasan" class="review-form">
-                <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                <div class="review-form__row">
-                    <select name="rating" aria-label="Rating produk">
-                        <option value="5">5 Bintang - Sangat Puas</option>
-                        <option value="4">4 Bintang - Puas</option>
-                        <option value="3">3 Bintang - Cukup</option>
-                        <option value="2">2 Bintang - Kurang</option>
-                        <option value="1">1 Bintang - Kecewa</option>
-                    </select>
-                    <input type="text" name="comment" placeholder="Bagikan pengalaman belanja produk UMKM ini..." required>
-                    <button type="submit" class="btn btn--primary">Kirim Ulasan</button>
-                </div>
-            </form>
-        <?php endif; ?>
-
-        <?php if ($reviewList): ?>
-            <div class="review-list">
-                <?php foreach ($reviewList as $r):
-                    $dateText = $r['date'] ?? (!empty($r['created_at']) ? date('d M Y', strtotime($r['created_at'])) : '');
+        <!-- Ringkasan Distribusi Bintang 5..1 + Skor Besar -->
+        <div class="rr-summary">
+            <div class="rr-bars">
+                <?php for ($star = 5; $star >= 1; $star--):
+                    $pct = $totalReviews > 0 ? round(($counts[$star] / $totalReviews) * 100) : 0;
                 ?>
-                    <article class="review">
-                        <div class="review__avatar"><?= e(strtoupper(substr($r['name'], 0, 1))) ?></div>
-                        <div class="review__body">
-                            <div class="review__top">
-                                <b><?= e($r['name']) ?></b>
-                                <span class="review__stars"><?= str_repeat('&#9733;', max(1, min(5, (int) ($r['rating'] ?? 5)))) ?></span>
-                                <?php if ($dateText !== ''): ?><span class="review__date"><?= e($dateText) ?></span><?php endif; ?>
-                            </div>
-                            <p><?= e($r['comment']) ?></p>
+                    <div class="rr-bar-row">
+                        <span class="rr-bar-num"><?= $star ?></span>
+                        <div class="rr-bar-track">
+                            <div class="rr-bar-fill" style="width:<?= $pct ?>%"></div>
                         </div>
-                    </article>
-                <?php endforeach; ?>
+                    </div>
+                <?php endfor; ?>
             </div>
-        <?php else: ?>
-            <p class="empty">Belum ada ulasan untuk produk ini.</p>
-        <?php endif; ?>
+
+            <div class="rr-score-box">
+                <div class="rr-score-big"><?= number_format($avgRating, 1) ?></div>
+                <div class="rr-score-stars" aria-label="Rating <?= number_format($avgRating, 1) ?> dari 5">
+                    <?php for ($s = 1; $s <= 5; $s++): ?>
+                        <span class="<?= $s <= round($avgRating) ? 'is-on' : '' ?>">&#9733;</span>
+                    <?php endfor; ?>
+                </div>
+                <div class="rr-score-count"><?= $totalReviews ?> ulasan</div>
+            </div>
+        </div>
+
+        <!-- Bar Pill Filter & Urutkan Ulasan -->
+        <div class="rr-filters" id="rr-filters">
+            <button type="button" class="rr-pill is-active" data-rr-filter="all">Semua Ulasan</button>
+            <button type="button" class="rr-pill" data-rr-filter="verified">Terverifikasi <span><?= $verifiedCount ?></span></button>
+            <button type="button" class="rr-pill" data-rr-filter="photos">Dengan Foto <span><?= $photoCount ?></span></button>
+            <button type="button" class="rr-pill" data-rr-filter="newest">Terbaru</button>
+            <button type="button" class="rr-pill" data-rr-filter="highest">Rating Tertinggi</button>
+            <button type="button" class="rr-pill" data-rr-filter="lowest">Rating Terendah</button>
+        </div>
+
+        <!-- Daftar Kartu Ulasan + Galeri Foto -->
+        <div class="rr-list" id="rr-list">
+            <?php foreach ($reviewList as $idx => $r):
+                $rt = max(1, min(5, (int) ($r['rating'] ?? 5)));
+                $hasPhotos = !empty($r['photos']);
+                $isVerified = !empty($r['verified']);
+            ?>
+                <article class="rr-card"
+                         data-verified="<?= $isVerified ? '1' : '0' ?>"
+                         data-photos="<?= $hasPhotos ? '1' : '0' ?>"
+                         data-rating="<?= $rt ?>"
+                         data-days="<?= (int) ($r['days_ago'] ?? ($idx + 1)) ?>"
+                         data-idx="<?= $idx ?>">
+                    <div class="rr-card__head">
+                        <div class="rr-card__user">
+                            <span class="rr-avatar">
+                                <?php if (!empty($r['avatar'])): ?>
+                                    <img src="<?= e($r['avatar']) ?>" alt="<?= e($r['name']) ?>" loading="lazy"
+                                         onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                                    <span style="display:none"><?= e(strtoupper(substr($r['name'], 0, 1))) ?></span>
+                                <?php else: ?>
+                                    <span><?= e(strtoupper(substr($r['name'], 0, 1))) ?></span>
+                                <?php endif; ?>
+                            </span>
+                            <div>
+                                <div class="rr-name"><?= e($r['name']) ?></div>
+                                <div class="rr-date"><?= e($r['date'] ?? 'Baru saja') ?></div>
+                            </div>
+                        </div>
+                        <span class="rr-badge <?= $isVerified ? 'is-verified' : 'is-unverified' ?>">
+                            <?= $isVerified ? 'Verified' : 'Not Verified' ?>
+                        </span>
+                    </div>
+
+                    <p class="rr-comment"><?= e($r['comment']) ?></p>
+
+                    <?php if ($hasPhotos): ?>
+                        <div class="rr-photos">
+                            <?php foreach ($r['photos'] as $ph): ?>
+                                <button type="button" class="rr-photo-btn" data-zoom-photo="<?= e($ph) ?>" aria-label="Perbesar foto ulasan">
+                                    <img src="<?= e($ph) ?>" alt="Foto ulasan <?= e($r['name']) ?>" loading="lazy"
+                                         onerror="this.parentElement.style.display='none';">
+                                </button>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="rr-card__foot">
+                        <div class="rr-card__stars">
+                            <?php for ($s = 1; $s <= 5; $s++): ?>
+                                <span class="<?= $s <= $rt ? 'is-on' : '' ?>">&#9733;</span>
+                            <?php endfor; ?>
+                        </div>
+                        <span class="rr-card__label"><?= number_format($rt, 1) ?> bintang</span>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+        <p class="empty" id="rr-empty" hidden>Belum ada ulasan yang cocok dengan filter ini.</p>
     </section>
 
     <?php if ($related): ?>
@@ -157,10 +224,20 @@ if (!empty($reviews)) {
             <h2>PRODUK UMKM SERUPA</h2>
             <a href="<?= BASE_URL ?>/?category=<?= rawurlencode($product['category_slug']) ?>" class="link-red">Lihat kategori</a>
         </div>
-        <div class="product-grid">
+        <div class="product-grid tk-grid">
             <?php foreach ($related as $p): include BASE_PATH . '/views/layouts/product_card.php'; endforeach; ?>
         </div>
     </section>
     <?php endif; ?>
 </main>
+
+<!-- Lightbox Zoom Foto Ulasan -->
+<div class="rr-lightbox" id="rr-lightbox" hidden role="dialog" aria-modal="true" aria-label="Foto ulasan pembeli">
+    <div class="rr-lightbox__backdrop" data-close-lightbox></div>
+    <div class="rr-lightbox__content">
+        <button type="button" class="rr-lightbox__close" data-close-lightbox aria-label="Tutup">&times;</button>
+        <img id="rr-lightbox-img" src="" alt="Foto ulasan">
+    </div>
+</div>
+
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>

@@ -7,9 +7,9 @@
         <div>
             <h5>Layanan</h5>
             <ul>
-                <li><a href="#">Cara berbelanja</a></li>
-                <li><a href="#">Pengiriman</a></li>
-                <li><a href="#">Pembayaran</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan#cara-belanja">Cara berbelanja</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan#pengiriman">Pengiriman</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan#pembayaran">Pembayaran</a></li>
             </ul>
         </div>
         <div>
@@ -17,14 +17,15 @@
             <ul>
                 <li><a href="<?= BASE_URL ?>/auth/register">Buka toko</a></li>
                 <li><a href="<?= BASE_URL ?>/penjual">Pusat Penjual</a></li>
-                <li><a href="#">Panduan UMKM</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan#panduan-umkm">Panduan UMKM</a></li>
             </ul>
         </div>
         <div>
             <h5>Bantuan</h5>
             <ul>
-                <li><a href="#">Hubungi kami</a></li>
-                <li><a href="#">Kebijakan privasi</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan">Pusat Bantuan</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan#hubungi-kami">Hubungi kami</a></li>
+                <li><a href="<?= BASE_URL ?>/home/bantuan#privasi">Kebijakan privasi</a></li>
             </ul>
         </div>
     </div>

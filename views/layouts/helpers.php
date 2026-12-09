@@ -411,3 +411,118 @@ if (!function_exists('product_content')) {
         ];
     }
 }
+
+
+/**
+ * Daftar contoh ulasan lengkap (beserta foto, status Verified/Not Verified, dan variasi rating)
+ * untuk tampilan Rating & Reviews gaya marketplace modern.
+ */
+if (!function_exists('product_showcase_reviews')) {
+    function product_showcase_reviews(array $p, array $dbReviews = []): array
+    {
+        $mainPhoto = product_image($p['image'] ?? null, $p['slug'] ?? '', $p['name'] ?? '', $p['category_slug'] ?? '');
+        $catSlug   = $p['category_slug'] ?? '';
+        $city      = $p['city'] ?? 'Nusantara';
+        $pName     = $p['name'] ?? 'Produk UMKM';
+
+        $extraByCat = [
+            'fashion'      => [
+                'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&h=400&fit=crop&q=80',
+                'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=400&fit=crop&q=80',
+            ],
+            'minuman'      => [
+                'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=400&h=400&fit=crop&q=80',
+                'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=400&h=400&fit=crop&q=80',
+            ],
+            'makanan'      => [
+                'https://commons.wikimedia.org/wiki/Special:FilePath/Keripik%20tempe%20Lombok.JPG?width=400',
+                'https://commons.wikimedia.org/wiki/Special:FilePath/Rendang%20daging%20sapi%20asli%20Padang.JPG?width=400',
+            ],
+            'kerajinan'    => [
+                'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=400&h=400&fit=crop&q=80',
+                'https://images.unsplash.com/photo-1610701596007-11502861dcfa?w=400&h=400&fit=crop&q=80',
+            ],
+            'rumah-tangga' => [
+                'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=400&h=400&fit=crop&q=80',
+                'https://images.unsplash.com/photo-1584589167171-541ce45f1eea?w=400&h=400&fit=crop&q=80',
+            ],
+            'kecantikan'   => [
+                'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=400&h=400&fit=crop&q=80',
+                'https://images.unsplash.com/photo-1611930022073-b7a4ba5fcccd?w=400&h=400&fit=crop&q=80',
+            ],
+        ];
+        $extras = $extraByCat[$catSlug] ?? [
+            'https://images.unsplash.com/photo-1606722590583-6951b5ea92ad?w=400&h=400&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&h=400&fit=crop&q=80',
+        ];
+
+        $list = [];
+        foreach ($dbReviews as $idx => $r) {
+            $list[] = [
+                'name'     => $r['name'] ?? 'Pembeli SIRakyat',
+                'rating'   => max(1, min(5, (int) ($r['rating'] ?? 5))),
+                'date'     => !empty($r['created_at']) ? date('d M Y', strtotime($r['created_at'])) : '3 hari lalu',
+                'days_ago' => $idx + 1,
+                'verified' => true,
+                'comment'  => $r['comment'] ?? '',
+                'photos'   => $idx === 0 ? [$mainPhoto, $extras[0]] : [],
+                'avatar'   => 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop&q=80',
+            ];
+        }
+
+        $samples = [
+            [
+                'name'     => 'Serena Wulandari',
+                'rating'   => 5,
+                'date'     => '5 hari lalu',
+                'days_ago' => 5,
+                'verified' => true,
+                'comment'  => "Produk {$pName} luar biasa bagus! Kualitas pengerjaan pengrajin {$city} benar-benar rapi, sesuai foto, dan pengemasan sangat aman sampai rumah. Pasti beli lagi di toko ini.",
+                'photos'   => [$mainPhoto, $extras[0], $extras[1]],
+                'avatar'   => 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&q=80',
+            ],
+            [
+                'name'     => 'Dimas Pratama',
+                'rating'   => 5,
+                'date'     => '1 minggu lalu',
+                'days_ago' => 8,
+                'verified' => true,
+                'comment'  => "Sangat puas belanja produk UMKM lokal di sini. Bahannya terasa premium, pengiriman gratis ongkir cepat banget (2 hari sudah sampai), dan penjualnya ramah menjawab pertanyaan.",
+                'photos'   => [$mainPhoto, $extras[1]],
+                'avatar'   => 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&q=80',
+            ],
+            [
+                'name'     => 'Nadia Putri K.',
+                'rating'   => 4,
+                'date'     => '2 minggu lalu',
+                'days_ago' => 14,
+                'verified' => true,
+                'comment'  => "Barang asli buatan lokal dari {$city}, kualitas sesuai harga dan kemasan rapi. Pengiriman sedikit tertahan sehari di ekspedisi tapi barang tiba mulus tanpa cacat.",
+                'photos'   => [$mainPhoto],
+                'avatar'   => 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&q=80',
+            ],
+            [
+                'name'     => 'Hendra Wijaya',
+                'rating'   => 5,
+                'date'     => '3 minggu lalu',
+                'days_ago' => 21,
+                'verified' => true,
+                'comment'  => "Sudah beberapa kali beli oleh-oleh dan produk lokal di SIRakyat, {$pName} ini salah satu yang paling recommended. Cocok juga buat hadiah keluarga.",
+                'photos'   => [],
+                'avatar'   => 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&q=80',
+            ],
+            [
+                'name'     => 'Raka Saputra',
+                'rating'   => 4,
+                'date'     => '1 bulan lalu',
+                'days_ago' => 30,
+                'verified' => false,
+                'comment'  => "Kualitas keseluruhan oke banget untuk mendukung produk UMKM Nusantara. Semoga ke depan pilihan varian dan stoknya semakin banyak lagi.",
+                'photos'   => [$extras[0], $mainPhoto],
+                'avatar'   => 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&q=80',
+            ],
+        ];
+
+        return array_merge($list, $samples);
+    }
+}

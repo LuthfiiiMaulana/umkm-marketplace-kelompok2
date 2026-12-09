@@ -54,6 +54,14 @@ class HomeController extends Controller
         ]);
     }
 
+    /** /home/bantuan - Halaman Pusat Bantuan & Kontak CS SIRakyat */
+    public function bantuan(): void
+    {
+        $this->view('home/bantuan', [
+            'title' => 'Pusat Bantuan',
+        ]);
+    }
+
     /** /home/detail/{slug} */
     public function detail(string $slug = ''): void
     {
