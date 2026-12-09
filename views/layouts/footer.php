@@ -15,7 +15,7 @@
         <div>
             <h5>Penjual</h5>
             <ul>
-                <li><a href="<?= BASE_URL ?>/auth/register">Buka toko</a></li>
+                <li><a href="<?= BASE_URL ?>/penjual/bukaToko">Buka toko</a></li>
                 <li><a href="<?= BASE_URL ?>/penjual">Pusat Penjual</a></li>
                 <li><a href="<?= BASE_URL ?>/home/bantuan#panduan-umkm">Panduan UMKM</a></li>
             </ul>
