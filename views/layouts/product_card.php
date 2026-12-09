@@ -43,7 +43,14 @@ $soldShort = $soldNum >= 1000 ? number_format($soldNum / 1000, 1, ',', '') . 'rb
             </div>
 
             <div class="tk-store-row">
-                <span class="tk-verified-badge" aria-hidden="true">&#10003;</span>
+                <?php if (!empty($p['store_logo'])): ?>
+                    <img src="<?= BASE_URL ?>/public/img/toko/<?= rawurlencode($p['store_logo']) ?>"
+                         alt="" class="tk-store-logo" loading="lazy"
+                         onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
+                    <span class="tk-verified-badge" style="display:none" aria-hidden="true">&#10003;</span>
+                <?php else: ?>
+                    <span class="tk-verified-badge" aria-hidden="true">&#10003;</span>
+                <?php endif; ?>
                 <span class="tk-store-city"><?= e($p['city']) ?> &middot; <?= e($p['store_name']) ?></span>
             </div>
         </div>
