@@ -47,7 +47,16 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
             </div>
 
             <div class="store-box">
-                <div class="store-box__avatar"><?= e(strtoupper(substr($product['store_name'], 0, 1))) ?></div>
+                <div class="store-box__avatar">
+                    <?php if (!empty($product['store_logo'])): ?>
+                        <img src="<?= BASE_URL ?>/public/img/toko/<?= rawurlencode($product['store_logo']) ?>"
+                             alt="<?= e($product['store_name']) ?>"
+                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                        <span style="display:none"><?= e(strtoupper(substr($product['store_name'], 0, 1))) ?></span>
+                    <?php else: ?>
+                        <span><?= e(strtoupper(substr($product['store_name'], 0, 1))) ?></span>
+                    <?php endif; ?>
+                </div>
                 <div class="store-box__meta">
                     <div class="store-box__name">
                         <?= e($product['store_name']) ?>
