@@ -69,16 +69,26 @@ if (!function_exists('product_image_map')) {
 
         return [
             'batik-tulis-pekalongan-motif-parang' => $w . 'Batik%20pedalaman%20-%20parang%20klithik.JPG?width=800',
-            'kopi-gayo-arabika-250g'              => $u('photo-1447933601403-0c6688de566e'),
+            'kopi-gayo-arabika-250g'              => $u('photo-1559056199-641a0ac8b55e'),
             'tas-anyaman-rotan-bulat'             => $u('photo-1590874103328-eac38a683ce7'),
-            'keripik-tempe-renyah-200g'           => $u('photo-1599490659213-e2b9527bd087'),
-            'sambal-roa-botol-150g'               => $u('photo-1472476443507-c7a5948772fc'),
+            'keripik-tempe-renyah-200g'           => $w . 'Keripik%20tempe%20Lombok.JPG?width=800',
+            'sambal-roa-botol-150g'               => $w . 'Rendang%20daging%20sapi%20asli%20Padang.JPG?width=800',
             'sepatu-kulit-kasual-pria'            => $u('photo-1549298916-b41d501d3772'),
             'vas-gerabah-kasongan'                => $u('photo-1610701596007-11502861dcfa'),
-            'madu-hutan-asli-500ml'               => $u('photo-1558642452-9d2a7deb7f62'),
+            'madu-hutan-asli-500ml'               => $u('photo-1587049352851-8d4e89133924'),
             'kain-tenun-ikat-sumba'               => $w . 'Tenun%20Ikat%20Sumba.jpg?width=800',
             'gula-aren-organik-500g'              => $w . 'Malasari%20gula%20aren.jpg?width=800',
-            'virgin-coconut-oil-250ml'            => $u('photo-1526947425960-945c6e72858f'),
+            'virgin-coconut-oil-250ml'            => $u('photo-1611930022073-b7a4ba5fcccd'),
+            'kemeja-katun-tenun-pria'             => $u('photo-1596755094514-f87e34085b2c'),
+            'jaket-bomber-kanvas-bandung'         => $u('photo-1591047139829-d91aecb6caea'),
+            'tas-ransel-kanvas-bandung'           => $u('photo-1553062407-98eeb64c6a62'),
+            'jam-tangan-minimalis-lokal'          => $u('photo-1523275335684-37898b6baf30'),
+            'set-piring-keramik-artisan'          => $u('photo-1578749556568-bc2c40e68b61'),
+            'paket-skincare-herbal-alami'         => $u('photo-1556228578-0d85b1a4d571'),
+            'serum-minyak-esensial-organik'       => $u('photo-1611930022073-b7a4ba5fcccd'),
+            'beras-organik-pandan-wangi-2kg'      => $w . 'Beras%20organik%20putih.jpg?width=800',
+            'mainan-balok-edukasi-anak'           => $u('photo-1587654780291-39c9404d746b'),
+            'sepatu-lari-running-sport'           => $u('photo-1542291026-7eec264c27ff'),
         ];
     }
 }
@@ -131,6 +141,70 @@ if (!function_exists('product_img_attrs')) {
             . ' alt="' . e($p['name'] ?? 'Produk UMKM') . '"'
             . ' data-fallback="' . e(product_fallback_image($catSlug)) . '"'
             . ' onerror="imgFallback(this)"';
+    }
+}
+
+/** Foto produk asli bersih untuk lingkaran kategori gaya Tokopedia (bukan ikon kartun/AI). */
+if (!function_exists('category_icon_url')) {
+    function category_icon_url(string $slug): string
+    {
+        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=200&h=200&fit=crop&q=80"; };
+        $map = [
+            ''             => $u('photo-1559056199-641a0ac8b55e'),
+            'fashion'      => $u('photo-1596755094514-f87e34085b2c'),
+            'makanan'      => $w . 'Keripik%20tempe%20Lombok.JPG?width=200',
+            'minuman'      => $u('photo-1559056199-641a0ac8b55e'),
+            'kerajinan'    => $u('photo-1590874103328-eac38a683ce7'),
+            'rumah-tangga' => $u('photo-1578749556568-bc2c40e68b61'),
+            'kecantikan'   => $u('photo-1556228578-0d85b1a4d571'),
+            'pertanian'    => $w . 'Beras%20organik%20putih.jpg?width=200',
+            'aksesoris'    => $u('photo-1523275335684-37898b6baf30'),
+            'mainan'       => $u('photo-1587654780291-39c9404d746b'),
+            'olahraga'     => $u('photo-1542291026-7eec264c27ff'),
+        ];
+        return $map[$slug] ?? $u('photo-1553062407-98eeb64c6a62');
+    }
+}
+
+/** Deretan shortcut lingkaran pastel ala Tokopedia (Top-Up & Tagihan, UMKM Mall, Beli Lokal, Fashion, Beauty, dll.) */
+if (!function_exists('tokopedia_shortcuts')) {
+    function tokopedia_shortcuts(): array
+    {
+        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=200&h=200&fit=crop&q=80"; };
+        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+        return [
+            ['label' => 'Top-Up & Tagihan', 'bg' => '#E5F4FD', 'img' => 'https://img.icons8.com/fluency/96/lightning-bolt.png', 'is_icon' => true,  'ppob' => 'pln'],
+            ['label' => 'UMKM Mall',        'bg' => '#EFE9FD', 'img' => 'https://img.icons8.com/fluency/96/verified-badge.png', 'is_icon' => true,  'href' => '#for-you-feed'],
+            ['label' => 'Beli Lokal',       'bg' => '#FDECEF', 'img' => $w . 'Batik%20pedalaman%20-%20parang%20klithik.JPG?width=200', 'is_icon' => false, 'cat' => ''],
+            ['label' => 'Fashion',          'bg' => '#E7F6EC', 'img' => $u('photo-1596755094514-f87e34085b2c'), 'is_icon' => false, 'cat' => 'fashion'],
+            ['label' => 'Kecantikan',       'bg' => '#FCEAF0', 'img' => $u('photo-1556228578-0d85b1a4d571'), 'is_icon' => false, 'cat' => 'kecantikan'],
+            ['label' => 'Makanan',          'bg' => '#FFF3E4', 'img' => $w . 'Rendang%20daging%20sapi%20asli%20Padang.JPG?width=200', 'is_icon' => false, 'cat' => 'makanan'],
+            ['label' => 'Minuman',          'bg' => '#EFECE6', 'img' => $u('photo-1559056199-641a0ac8b55e'), 'is_icon' => false, 'cat' => 'minuman'],
+            ['label' => 'Rumah Tangga',     'bg' => '#EAF3FA', 'img' => $u('photo-1578749556568-bc2c40e68b61'), 'is_icon' => false, 'cat' => 'rumah-tangga'],
+            ['label' => 'Aksesoris',        'bg' => '#F3EEF9', 'img' => $u('photo-1523275335684-37898b6baf30'), 'is_icon' => false, 'cat' => 'aksesoris'],
+            ['label' => 'Olahraga',         'bg' => '#FDECEB', 'img' => $u('photo-1542291026-7eec264c27ff'), 'is_icon' => false, 'cat' => 'olahraga'],
+        ];
+    }
+}
+
+/** Atribut tampilan kartu produk gaya Tokopedia (diskon badge, rating, bonus voucher, COD). */
+if (!function_exists('tokopedia_card_meta')) {
+    function tokopedia_card_meta(array $p): array
+    {
+        $id = (int) ($p['id'] ?? 1);
+        $discounts = [15, 22, 18, 25, 12, 30, 20, 14, 10, 28, 24, 16, 19, 26, 21, 32, 17, 15, 29, 23];
+        $ratings   = ['4.9', '5.0', '4.8', '4.9', '5.0', '4.9', '4.8', '5.0', '4.9', '4.9'];
+        $disc      = $discounts[($id - 1) % count($discounts)];
+        $rating    = $ratings[($id - 1) % count($ratings)];
+        $bonuses   = [8, 10, 5, 12, 8, 10, 6, 10, 15, 5];
+        return [
+            'discount' => $disc,
+            'rating'   => $rating,
+            'bonus'    => $bonuses[($id - 1) % count($bonuses)],
+            'cod'      => ($id % 2 === 1),
+            'is_new'   => ($id % 3 === 0),
+        ];
     }
 }
 
