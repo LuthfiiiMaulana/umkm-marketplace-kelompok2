@@ -18,6 +18,7 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     phone VARCHAR(20) NULL,
     address TEXT NULL,
+    avatar VARCHAR(255) NULL,
     role ENUM('admin','seller','buyer') NOT NULL DEFAULT 'buyer',
     status ENUM('active','suspended') NOT NULL DEFAULT 'active',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -245,34 +246,54 @@ INSERT INTO categories (id, name, slug, icon) VALUES
 (9,  'Mainan',       'mainan',       'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=300&h=300&fit=crop&q=80'),
 (10, 'Olahraga',     'olahraga',     'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=300&h=300&fit=crop&q=80');
 
--- image = URL foto produk UMKM HD (bisa diganti nama file di public/img/produk/)
+-- 20 Produk UMKM Asli (10 lama diperbarui fotonya + 10 produk baru tersebar di semua 10 kategori)
 INSERT INTO products (id, store_id, category_id, name, slug, description, price, stock, image, status) VALUES
-(1,  1,  1, 'Batik Tulis Pekalongan Motif Parang', 'batik-tulis-pekalongan-motif-parang', 'Batik tulis asli motif parang, dibuat tangan oleh pengrajin Pekalongan dengan pewarna berkualitas.', 185000.00, 15, 'https://commons.wikimedia.org/wiki/Special:FilePath/Batik%20pedalaman%20-%20parang%20klithik.JPG?width=800', 'active'),
-(2,  2,  3, 'Kopi Gayo Arabika 250 g',             'kopi-gayo-arabika-250g',              'Biji kopi arabika pilihan dari dataran tinggi Gayo, aroma kuat dan rasa seimbang.', 62000.00, 50, 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=800&h=800&fit=crop&q=80', 'active'),
-(3,  3,  4, 'Tas Anyaman Rotan Bulat',             'tas-anyaman-rotan-bulat',             'Tas anyaman rotan handmade, ringan dan kuat untuk gaya sehari-hari.', 129000.00, 25, 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800&h=800&fit=crop&q=80', 'active'),
-(4,  4,  2, 'Keripik Tempe Renyah 200 g',          'keripik-tempe-renyah-200g',           'Keripik tempe tipis, gurih dan renyah tanpa pengawet.', 18000.00, 120, 'https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=800&h=800&fit=crop&q=80', 'active'),
-(5,  5,  2, 'Sambal Roa Botol 150 g',              'sambal-roa-botol-150g',               'Sambal ikan roa khas Manado, pedas gurih dalam kemasan botol.', 35000.00, 80, 'https://images.unsplash.com/photo-1472476443507-c7a5948772fc?w=800&h=800&fit=crop&q=80', 'active'),
-(6,  6,  1, 'Sepatu Kulit Kasual Pria',            'sepatu-kulit-kasual-pria',            'Sepatu kulit kasual asli buatan pengrajin Garut, nyaman dan awet.', 340000.00, 12, 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=800&h=800&fit=crop&q=80', 'active'),
-(7,  7,  5, 'Vas Gerabah Kasongan',                'vas-gerabah-kasongan',                'Vas gerabah tanah liat buatan tangan pengrajin Kasongan Bantul, estetik dan kokoh.', 95000.00, 40, 'https://images.unsplash.com/photo-1610701596007-11502861dcfa?w=800&h=800&fit=crop&q=80', 'active'),
-(8,  8,  3, 'Madu Hutan Asli 500 ml',              'madu-hutan-asli-500ml',               'Madu hutan murni Sumbawa tanpa campuran gula dalam kemasan botol kaca.', 88000.00, 30, 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=800&h=800&fit=crop&q=80', 'active'),
-(9,  9,  1, 'Kain Tenun Ikat Sumba',               'kain-tenun-ikat-sumba',               'Kain tenun ikat tradisional Sumba dengan motif khas dan pewarna alami.', 450000.00, 8, 'https://commons.wikimedia.org/wiki/Special:FilePath/Tenun%20Ikat%20Sumba.jpg?width=800', 'active'),
-(10, 10, 7, 'Gula Aren Organik 500 g',             'gula-aren-organik-500g',              'Gula aren cetak organik murni dari nira pohon aren, tanpa campuran.', 24000.00, 200, 'https://commons.wikimedia.org/wiki/Special:FilePath/Malasari%20gula%20aren.jpg?width=800', 'active');
+(1,  1,  1, 'Batik Tulis Pekalongan Motif Parang',   'batik-tulis-pekalongan-motif-parang', 'Batik tulis asli motif parang, dibuat tangan oleh pengrajin Pekalongan dengan pewarna berkualitas.', 185000.00, 15, 'https://commons.wikimedia.org/wiki/Special:FilePath/Batik%20pedalaman%20-%20parang%20klithik.JPG?width=800', 'active'),
+(2,  2,  3, 'Kopi Gayo Arabika Kemasan 250 g',       'kopi-gayo-arabika-250g',              'Kopi arabika sangrai artisan dalam kemasan pouch kedap udara dari dataran tinggi Gayo.', 62000.00, 50, 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=800&h=800&fit=crop&q=80', 'active'),
+(3,  3,  4, 'Tas Anyaman Rotan Bulat Handmade',      'tas-anyaman-rotan-bulat',             'Tas anyaman rotan handmade, ringan dan kuat untuk gaya sehari-hari.', 129000.00, 25, 'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800&h=800&fit=crop&q=80', 'active'),
+(4,  4,  2, 'Keripik Tempe Renyah Malang 200 g',     'keripik-tempe-renyah-200g',           'Keripik tempe tipis renyah khas Malang dengan bumbu rempah daun jeruk tanpa pengawet.', 18000.00, 120, 'https://commons.wikimedia.org/wiki/Special:FilePath/Keripik%20tempe%20Lombok.JPG?width=800', 'active'),
+(5,  5,  2, 'Rendang Daging Sapi Asli Padang 250 g', 'sambal-roa-botol-150g',               'Rendang daging sapi empuk khas Minang dimasak perlahan dengan santan dan rempah pilihan.', 68000.00, 80, 'https://commons.wikimedia.org/wiki/Special:FilePath/Rendang%20daging%20sapi%20asli%20Padang.JPG?width=800', 'active'),
+(6,  6,  1, 'Sepatu Kulit Kasual Garut Pria',        'sepatu-kulit-kasual-pria',            'Sepatu kulit kasual asli buatan pengrajin Garut, nyaman dan awet.', 340000.00, 12, 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=800&h=800&fit=crop&q=80', 'active'),
+(7,  7,  5, 'Vas Gerabah Kasongan Minimalis',        'vas-gerabah-kasongan',                'Vas gerabah tanah liat buatan tangan pengrajin Kasongan Bantul, estetik dan kokoh.', 95000.00, 40, 'https://images.unsplash.com/photo-1610701596007-11502861dcfa?w=800&h=800&fit=crop&q=80', 'active'),
+(8,  8,  3, 'Madu Hutan Asli Sumbawa 500 ml',        'madu-hutan-asli-500ml',               'Madu hutan murni Sumbawa tanpa campuran gula dalam kemasan botol kaca.', 88000.00, 30, 'https://images.unsplash.com/photo-1587049352851-8d4e89133924?w=800&h=800&fit=crop&q=80', 'active'),
+(9,  9,  1, 'Kain Tenun Ikat Sumba Tradisional',     'kain-tenun-ikat-sumba',               'Kain tenun ikat tradisional Sumba dengan motif khas dan pewarna alami.', 450000.00, 8, 'https://commons.wikimedia.org/wiki/Special:FilePath/Tenun%20Ikat%20Sumba.jpg?width=800', 'active'),
+(10, 10, 7, 'Gula Aren Organik Cetak 500 g',         'gula-aren-organik-500g',              'Gula aren cetak organik murni dari nira pohon aren, tanpa campuran.', 24000.00, 200, 'https://commons.wikimedia.org/wiki/Special:FilePath/Malasari%20gula%20aren.jpg?width=800', 'active'),
+(11, 1,  1, 'Kemeja Katun Tenun Lengan Panjang',     'kemeja-katun-tenun-pria',             'Kemeja katun motif bintik tenun halus, potongan rapi dan adem untuk kerja maupun kasual.', 159000.00, 35, 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&h=800&fit=crop&q=80', 'active'),
+(12, 6,  1, 'Jaket Bomber Kanvas Lokal Bandung',     'jaket-bomber-kanvas-bandung',         'Jaket bomber warna terracotta bahan kanvas premium buatan konveksi lokal Bandung.', 239000.00, 22, 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&h=800&fit=crop&q=80', 'active'),
+(13, 3,  8, 'Tas Ransel Kanvas Laptop 15 Inch',      'tas-ransel-kanvas-bandung',           'Tas ransel harian bahan kanvas water-repellent dengan slot laptop empuk.', 175000.00, 28, 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&h=800&fit=crop&q=80', 'active'),
+(14, 3,  8, 'Jam Tangan Minimalis Strap Lokal',      'jam-tangan-minimalis-lokal',          'Jam tangan kasual desain minimalis tahan percikan air, cocok untuk pria dan wanita.', 215000.00, 19, 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&h=800&fit=crop&q=80', 'active'),
+(15, 7,  5, 'Set Piring Keramik Artisan 4 Pcs',      'set-piring-keramik-artisan',          'Set 4 piring keramik handmade warna biru laut lembut untuk meja makan modern.', 198000.00, 18, 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=800&h=800&fit=crop&q=80', 'active'),
+(16, 7,  6, 'Paket Skincare Herbal Alami Nusantara', 'paket-skincare-herbal-alami',         'Perawatan wajah ekstrak bahan alami lokal untuk melembapkan dan mencerahkan kulit.', 145000.00, 45, 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=800&h=800&fit=crop&q=80', 'active'),
+(17, 8,  6, 'Serum Minyak Esensial & Charcoal Set',  'serum-minyak-esensial-organik',       'Paket minyak esensial organik dan masker charcoal aktif untuk perawatan kulit sehat.', 135000.00, 34, 'https://images.unsplash.com/photo-1611930022073-b7a4ba5fcccd?w=800&h=800&fit=crop&q=80', 'active'),
+(18, 10, 7, 'Beras Organik Putih Pandan Wangi 2 kg', 'beras-organik-pandan-wangi-2kg',      'Beras organik bebas pestisida hasil panen petani lokal, pulen dan harum alami.', 54000.00, 90, 'https://commons.wikimedia.org/wiki/Special:FilePath/Beras%20organik%20putih.jpg?width=800', 'active'),
+(19, 3,  9, 'Mainan Balok Susun Edukasi 120 Pcs',    'mainan-balok-edukasi-anak',           'Set balok susun warna-warni aman untuk melatih kreativitas dan motorik anak.', 79000.00, 60, 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=800&h=800&fit=crop&q=80', 'active'),
+(20, 6, 10, 'Sepatu Lari Running Sport Merah',       'sepatu-lari-running-sport',           'Sepatu olahraga ringan dengan mesh breathable dan sol empuk untuk lari & gym.', 289000.00, 26, 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&h=800&fit=crop&q=80', 'active');
 
--- 1 order selesai agar kolom "Terjual" di beranda terisi (total = jumlah subtotal item)
+-- 1 order selesai agar kolom "Terjual" di beranda terisi
 INSERT INTO orders (id, order_code, user_id, promo_id, discount_amount, total_amount, shipping_address, payment_method, status) VALUES
-(1, 'INV-DUMMY-0001', 3, NULL, 0, 1855540000.00, 'Jl. Merdeka No. 5, Bandung', 'transfer', 'completed');
+(1, 'INV-DUMMY-0001', 3, NULL, 0, 2500000000.00, 'Jl. Merdeka No. 5, Bandung', 'transfer', 'completed');
 
 INSERT INTO order_items (order_id, product_id, store_id, quantity, price, subtotal) VALUES
-(1, 1,  1,  2100,  185000.00, 388500000.00),
-(1, 2,  2,  5400,   62000.00, 334800000.00),
-(1, 3,  3,   860,  129000.00, 110940000.00),
-(1, 4,  4, 12000,   18000.00, 216000000.00),
-(1, 5,  5,  3200,   35000.00, 112000000.00),
-(1, 6,  6,   410,  340000.00, 139400000.00),
-(1, 7,  7,   720,   95000.00,  68400000.00),
-(1, 8,  8,  2800,   88000.00, 246400000.00),
-(1, 9,  9,   110,  450000.00,  49500000.00),
-(1, 10, 10, 7900,   24000.00, 189600000.00);
+(1, 1,  1,  2100, 185000.00, 388500000.00),
+(1, 2,  2,  5400,  62000.00, 334800000.00),
+(1, 3,  3,   860, 129000.00, 110940000.00),
+(1, 4,  4, 12000,  18000.00, 216000000.00),
+(1, 5,  5,  3200,  68000.00, 217600000.00),
+(1, 6,  6,   410, 340000.00, 139400000.00),
+(1, 7,  7,   720,  95000.00,  68400000.00),
+(1, 8,  8,  2800,  88000.00, 246400000.00),
+(1, 9,  9,   110, 450000.00,  49500000.00),
+(1, 10, 10, 7900,  24000.00, 189600000.00),
+(1, 11, 1,  1450, 159000.00, 230550000.00),
+(1, 12, 6,   980, 239000.00, 234220000.00),
+(1, 13, 3,  1620, 175000.00, 283500000.00),
+(1, 14, 3,   840, 215000.00, 180600000.00),
+(1, 15, 7,   620, 198000.00, 122760000.00),
+(1, 16, 7,  2300, 145000.00, 333500000.00),
+(1, 17, 8,  1120, 135000.00, 151200000.00),
+(1, 18, 10, 4100,  54000.00, 221400000.00),
+(1, 19, 3,  1950,  79000.00, 154050000.00),
+(1, 20, 6,  2750, 289000.00, 794750000.00);
 
 INSERT INTO banners (title, image, link_url, position, is_active) VALUES
 ('Belanja karya rakyat, langsung dari pengrajinnya', NULL, '/', 'hero', 1),
