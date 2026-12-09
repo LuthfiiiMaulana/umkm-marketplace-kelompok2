@@ -3,7 +3,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title><?= e($title ?? 'Beranda') ?> - SIRakyat Marketplace</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
         <div class="topbar__links">
             <a href="<?= BASE_URL ?>/penjual">Pusat Penjual</a>
             <span class="sep">|</span>
-            <a href="<?= BASE_URL ?>/auth/register">Mulai Berjualan</a>
+            <a href="<?= BASE_URL ?>/penjual/bukaToko">Mulai Berjualan</a>
             <span class="sep">|</span>
             <a href="#">Unduh Aplikasi</a>
         </div>

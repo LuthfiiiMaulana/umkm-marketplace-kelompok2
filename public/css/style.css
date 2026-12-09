@@ -684,7 +684,8 @@ button, input, select { font-family: inherit; }
 .detail__rating { color: #E08A00; font-weight: 800; }
 
 .store-box { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 10px; background: #FAFAFA; }
-.store-box__avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.store-box__avatar { width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: var(--primary); color: #fff; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #EAEAEA; }
+.store-box__avatar img { width: 100%; height: 100%; object-fit: cover; }
 .store-box__name { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .verified-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: var(--green); background: #E4F5EC; padding: 2px 8px; border-radius: 999px; }
 .verified-chip img { display: inline-block; }
@@ -2243,6 +2244,14 @@ button, input, select { font-family: inherit; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
+}
+.tk-store-logo {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #E2E5EC;
     flex-shrink: 0;
 }
 .tk-store-city {
