@@ -56,13 +56,16 @@ class PembeliController extends Controller
             $totalQty += (int) $it['quantity'];
         }
 
+        $recommended = $this->model('ProdukModel')->recommended(5);
+
         $this->view('pembeli/keranjang', [
-            'title'    => 'Keranjang Belanja',
-            'items'    => $items,
-            'grouped'  => $grouped,
-            'subtotal' => $subtotal,
-            'totalQty' => $totalQty,
-            'promos'   => $promos,
+            'title'       => 'Keranjang Belanja',
+            'items'       => $items,
+            'grouped'     => $grouped,
+            'subtotal'    => $subtotal,
+            'totalQty'    => $totalQty,
+            'promos'      => $promos,
+            'recommended' => $recommended,
         ]);
     }
 
@@ -122,6 +125,9 @@ class PembeliController extends Controller
         $back = $_POST['redirect_to'] ?? '';
         if ($back === 'favorit') {
             $this->redirect('pembeli/favorit');
+        }
+        if ($back === 'keranjang') {
+            $this->redirect('pembeli/keranjang');
         }
         if ($back === 'home') {
             $this->redirect('/');
