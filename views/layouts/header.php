@@ -33,7 +33,7 @@
             <a href="#">Unduh Aplikasi</a>
         </div>
         <div class="topbar__links">
-            <a href="#">Bantuan</a>
+            <a href="<?= BASE_URL ?>/home/bantuan">Pusat Bantuan</a>
             <span class="sep">|</span>
             <?php if ($authUser): ?>
                 <a href="<?= BASE_URL ?>/pembeli/akun" class="topbar__user">Halo, <?= e($authUser['name']) ?></a>
