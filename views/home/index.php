@@ -1,8 +1,8 @@
 <?php
 require BASE_PATH . '/views/layouts/header.php';
-$services = ppob_services();
+$shortcuts = tokopedia_shortcuts();
 
-// 4 Slide Hero Carousel UMKM (Slide 1 mempertahankan URL foto pengrajin batik tulis saat ini)
+// 4 Slide Hero Carousel UMKM (Slide 1 mempertahankan foto pengrajin membatik tulis)
 $heroSlides = [
     [
         'tag'   => 'KARYA PENGRAJIN NUSANTARA',
@@ -25,7 +25,7 @@ $heroSlides = [
     [
         'tag'   => 'KULINER & REMPAH DAERAH',
         'title' => 'Cita rasa kuliner tradisional khas penjuru daerah',
-        'desc'  => 'Dari kopi arabika dataran tinggi, sambal roa, keripik tempe, hingga gula aren organik murni.',
+        'desc'  => 'Dari kopi arabika dataran tinggi, rendang Padang, keripik tempe, hingga gula aren organik murni.',
         'cta'   => 'Lihat Kuliner UMKM',
         'href'  => BASE_URL . '/?category=makanan',
         'img'   => 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=900&h=700&fit=crop&q=80',
@@ -100,25 +100,31 @@ $heroSlides = [
         </div>
     </section>
 
-    <!-- Bar Menu Cepat Layanan Rakyat & PPOB (Ikon Gambar Tanpa Emoji) -->
-    <section class="card service-strip" id="ppob-section" aria-label="Menu Layanan & PPOB">
-        <div class="service-strip__grid">
-            <?php foreach ($services as $srv): ?>
-                <?php if ($srv['type'] === 'ppob'): ?>
-                    <button type="button" class="service-item" data-open-ppob="<?= e($srv['key']) ?>">
-                        <span class="service-item__icon">
-                            <img src="<?= e($srv['icon']) ?>" alt="<?= e($srv['label']) ?>" loading="lazy"
-                                 onerror="this.onerror=null;this.src='<?= BASE_URL ?>/public/img/ui/placeholder.svg';">
+    <!-- Shortcut Lingkaran Pastel Gaya Tokopedia (Foto Barang Asli, Bukan Ikon AI) -->
+    <section class="card tk-shortcuts" aria-label="Menu Cepat & Kategori Populer">
+        <div class="tk-shortcuts__row">
+            <?php foreach ($shortcuts as $sc): ?>
+                <?php if (!empty($sc['ppob'])): ?>
+                    <button type="button" class="tk-shortcut" data-open-ppob="<?= e($sc['ppob']) ?>">
+                        <span class="tk-shortcut__circle" style="background:<?= e($sc['bg']) ?>">
+                            <img src="<?= e($sc['img']) ?>" alt="<?= e($sc['label']) ?>" class="is-icon" loading="lazy">
                         </span>
-                        <span class="service-item__label"><?= e($srv['label']) ?></span>
+                        <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
                     </button>
-                <?php else: ?>
-                    <a href="<?= e($srv['href']) ?>" class="service-item">
-                        <span class="service-item__icon">
-                            <img src="<?= e($srv['icon']) ?>" alt="<?= e($srv['label']) ?>" loading="lazy"
-                                 onerror="this.onerror=null;this.src='<?= BASE_URL ?>/public/img/ui/placeholder.svg';">
+                <?php elseif (isset($sc['cat'])): ?>
+                    <a href="<?= $sc['cat'] !== '' ? BASE_URL . '/?category=' . rawurlencode($sc['cat']) : BASE_URL . '/' ?>"
+                       class="tk-shortcut" data-shortcut-cat="<?= e($sc['cat']) ?>">
+                        <span class="tk-shortcut__circle" style="background:<?= e($sc['bg']) ?>">
+                            <img src="<?= e($sc['img']) ?>" alt="<?= e($sc['label']) ?>" loading="lazy">
                         </span>
-                        <span class="service-item__label"><?= e($srv['label']) ?></span>
+                        <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
+                    </a>
+                <?php else: ?>
+                    <a href="<?= e($sc['href']) ?>" class="tk-shortcut">
+                        <span class="tk-shortcut__circle" style="background:<?= e($sc['bg']) ?>">
+                            <img src="<?= e($sc['img']) ?>" alt="<?= e($sc['label']) ?>" class="<?= !empty($sc['is_icon']) ? 'is-icon' : '' ?>" loading="lazy">
+                        </span>
+                        <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
                     </a>
                 <?php endif; ?>
             <?php endforeach; ?>
@@ -129,8 +135,8 @@ $heroSlides = [
     <section class="card ppob-widget" id="ppob-widget">
         <div class="ppob-widget__head">
             <div class="ppob-widget__title">
-                <img src="https://img.icons8.com/fluency/48/lightning-bolt.png" alt="" width="22" height="22">
-                <span>PPOB &amp; Pembayaran Tagihan Rakyat</span>
+                <img src="https://img.icons8.com/fluency/48/lightning-bolt.png" alt="" width="20" height="20">
+                <span>Top-Up &amp; Tagihan Rakyat</span>
             </div>
             <div class="ppob-tabs" role="tablist">
                 <button type="button" class="ppob-tab is-active" data-ppob-tab="pln">
@@ -182,45 +188,42 @@ $heroSlides = [
         </form>
     </section>
 
-    <!-- Bar Kategori Pill Kapsul Responsive dengan Efek Timbul (Floating Elevation) -->
-    <nav class="cat-bar" id="cat-bar" aria-label="Filter Kategori Produk UMKM">
-        <a href="<?= BASE_URL ?>/" data-category=""
-           class="cat-pill <?= empty($activeSlug) ? 'is-active' : '' ?>">
-            <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Tenun%20Ikat%20Sumba.jpg?width=200"
-                 alt="" class="cat-pill__thumb" onerror="this.style.display='none';" loading="lazy">
-            <span>SEMUA</span>
-        </a>
-        <?php foreach ($categories as $c): ?>
-            <a href="<?= BASE_URL ?>/?category=<?= rawurlencode($c['slug']) ?>"
-               data-category="<?= e($c['slug']) ?>"
-               class="cat-pill <?= ($activeSlug ?? '') === $c['slug'] ? 'is-active' : '' ?>">
-                <img src="<?= e(category_photo($c)) ?>" alt="" class="cat-pill__thumb"
-                     onerror="this.style.display='none';" loading="lazy">
-                <span><?= e(mb_strtoupper($c['name'])) ?></span>
-            </a>
-        <?php endforeach; ?>
-    </nav>
-
-    <!-- Promo hari ini -->
-    <section class="card promo" id="promo-section" data-filter-section>
-        <div class="promo__head">
-            <h2>PROMO HARI INI</h2>
-            <span class="countdown">Berakhir dalam <b id="countdown" data-start="02:14:09">02 : 14 : 09</b></span>
+    <!-- Feed Produk Utama Gaya Tokopedia: Tab Underline (For You | Mall | Fashion | ...) + Grid Padat -->
+    <section class="card tk-feed-section" id="for-you-feed" data-filter-section>
+        <div class="tk-tabs-wrap">
+            <nav class="tk-tabs" id="cat-bar" aria-label="Tab Kategori Produk">
+                <a href="<?= BASE_URL ?>/" data-category=""
+                   class="tk-tab <?= empty($activeSlug) ? 'is-active' : '' ?>">For You</a>
+                <a href="<?= BASE_URL ?>/#promo-section" class="tk-tab tk-tab--mall">
+                    <span class="tk-mall-pill"><i>&#10003;</i> Mall</span>
+                </a>
+                <?php foreach ($categories as $c): ?>
+                    <a href="<?= BASE_URL ?>/?category=<?= rawurlencode($c['slug']) ?>"
+                       data-category="<?= e($c['slug']) ?>"
+                       class="tk-tab <?= ($activeSlug ?? '') === $c['slug'] ? 'is-active' : '' ?>">
+                        <?= e($c['name']) ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
         </div>
-        <div class="product-grid" data-filter-grid>
-            <?php foreach ($promo as $p): include BASE_PATH . '/views/layouts/product_card.php'; endforeach; ?>
+
+        <div class="product-grid tk-grid" data-filter-grid>
+            <?php foreach ($recommended as $p): include BASE_PATH . '/views/layouts/product_card.php'; endforeach; ?>
             <p class="empty" data-empty hidden>Belum ada produk pada kategori ini.</p>
         </div>
     </section>
 
-    <!-- Rekomendasi -->
-    <section class="card recommend" id="katalog-umkm" data-filter-section>
-        <div class="recommend__head">
-            <h2>REKOMENDASI UNTUK ANDA</h2>
-            <a href="<?= BASE_URL ?>/home/cari" class="link-red">Lihat semua</a>
+    <!-- Section Promo Hari Ini (Flash Sale UMKM) -->
+    <section class="card promo" id="promo-section" data-filter-section>
+        <div class="promo__head">
+            <div class="promo__title-group">
+                <h2>PROMO HARI INI</h2>
+                <span class="countdown">Berakhir dalam <b id="countdown" data-start="02:14:09">02 : 14 : 09</b></span>
+            </div>
+            <a href="<?= BASE_URL ?>/home/cari" class="promo__more">Lihat Semua &rsaquo;</a>
         </div>
-        <div class="product-grid" data-filter-grid>
-            <?php foreach ($recommended as $p): include BASE_PATH . '/views/layouts/product_card.php'; endforeach; ?>
+        <div class="product-grid tk-grid" data-filter-grid>
+            <?php foreach ($promo as $p): include BASE_PATH . '/views/layouts/product_card.php'; endforeach; ?>
             <p class="empty" data-empty hidden>Belum ada produk pada kategori ini.</p>
         </div>
     </section>

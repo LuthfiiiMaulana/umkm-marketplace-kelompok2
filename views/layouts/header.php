@@ -36,7 +36,9 @@
             <a href="#">Bantuan</a>
             <span class="sep">|</span>
             <?php if ($authUser): ?>
-                <span class="topbar__user">Halo, <?= e($authUser['name']) ?></span>
+                <a href="<?= BASE_URL ?>/pembeli/akun" class="topbar__user">Halo, <?= e($authUser['name']) ?></a>
+                <span class="sep">|</span>
+                <a href="<?= BASE_URL ?>/pembeli/riwayat">Pesanan Saya</a>
                 <span class="sep">|</span>
                 <a href="<?= e(Session::homeFor($authUser['role'])) ?>">Dashboard</a>
                 <span class="sep">|</span>
@@ -56,15 +58,35 @@
             <span class="logo__main">SIRakyat</span>
             <span class="logo__sub">MARKETPLACE</span>
         </a>
+
         <form class="search" action="<?= BASE_URL ?>/home/cari" method="get">
-            <input type="text" name="q" value="<?= e($_GET['q'] ?? '') ?>" placeholder="Cari batik, kopi, kerajinan, dan produk UMKM lainnya" autocomplete="off">
-            <button type="submit">Cari</button>
+            <span class="search__icon" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input type="text" name="q" value="<?= e($_GET['q'] ?? '') ?>" placeholder="Cari batik, kopi, kerajinan UMKM..." autocomplete="off">
+            <button type="submit" class="search__btn">Cari</button>
         </form>
-        <a href="<?= BASE_URL ?>/pembeli/keranjang" class="cart-link" aria-label="Keranjang belanja">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
-            <span>Keranjang</span>
-            <?php if (!empty($cartCount)): ?><span class="cart-badge"><?= (int) $cartCount ?></span><?php endif; ?>
-        </a>
+
+        <!-- Ikon Header: Hanya Logo/Ikon + Badge (Tanpa Teks Tulisan) -->
+        <div class="header__actions">
+            <a href="<?= BASE_URL ?>/pembeli/favorit" class="header-icon-btn" title="Favorit Saya" aria-label="Favorit Saya">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <?php if (!empty($wishCount)): ?><span class="icon-badge"><?= (int) $wishCount ?></span><?php endif; ?>
+            </a>
+
+            <a href="<?= BASE_URL ?>/pembeli/riwayat" class="header-icon-btn header-icon-btn--bell" title="Transaksi &amp; Notifikasi" aria-label="Transaksi &amp; Notifikasi">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </a>
+
+            <a href="<?= BASE_URL ?>/pembeli/keranjang" class="header-icon-btn" title="Keranjang Belanja" aria-label="Keranjang Belanja">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+                <?php if (!empty($cartCount)): ?><span class="icon-badge"><?= (int) $cartCount ?></span><?php endif; ?>
+            </a>
+
+            <a href="<?= $authUser ? BASE_URL . '/pembeli/akun' : BASE_URL . '/auth/login' ?>" class="header-icon-btn header-icon-btn--account" title="Akun Saya" aria-label="Akun Saya">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </a>
+        </div>
     </div>
 </header>
 

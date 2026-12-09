@@ -22,11 +22,15 @@ class Controller
         if (!file_exists($file)) {
             die("View {$view} tidak ditemukan.");
         }
-        // Jumlah item keranjang untuk badge di header (tersedia di semua view)
+        // Jumlah item keranjang & favorit untuk badge di header (tersedia di semua view)
         $cartCount = 0;
-        if (Session::isLoggedIn() && Session::role() !== 'admin') {
+        $wishCount = 0;
+        $uid = Session::userId();
+        if ($uid !== null && Session::role() !== 'admin') {
             require_once BASE_PATH . '/app/models/KeranjangModel.php';
-            $cartCount = (new KeranjangModel($this->db()))->countItems(Session::userId());
+            require_once BASE_PATH . '/app/models/WishlistModel.php';
+            $cartCount = (new KeranjangModel($this->db()))->countItems($uid);
+            $wishCount = (new WishlistModel($this->db()))->countItems($uid);
         }
         extract($data);
         require $file;
