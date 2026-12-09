@@ -705,3 +705,240 @@
         });
     });
 })();
+
+// ---------- 10. Interaktivitas Pusat Bantuan, Keranjang Ruparupa & Rating Reviews ----------
+(function () {
+    // A. Pencarian FAQ Pusat Bantuan
+    var helpInput = document.getElementById('help-search-input');
+    var faqList = document.getElementById('faq-list');
+    var faqEmpty = document.getElementById('faq-empty');
+    if (helpInput && faqList) {
+        helpInput.addEventListener('input', function () {
+            var q = helpInput.value.trim().toLowerCase();
+            var visible = 0;
+            faqList.querySelectorAll('.faq-item').forEach(function (item) {
+                var txt = item.getAttribute('data-faq-text') || '';
+                var show = !q || txt.indexOf(q) !== -1;
+                item.hidden = !show;
+                if (show) {
+                    visible++;
+                    if (q) item.open = true;
+                }
+            });
+            if (faqEmpty) faqEmpty.hidden = visible > 0;
+        });
+    }
+
+    // B. Keranjang Ruparupa: Checkbox Pilih Semua, Per Toko, Catatan & Voucher Drawer
+    var cartRoot = document.getElementById('rc-cart-root');
+    if (cartRoot) {
+        var selectAll = document.getElementById('rc-select-all');
+        var selCountEl = document.getElementById('rc-selected-count');
+        var sumQtyEl = document.getElementById('rc-sum-qty');
+        var sumOrigEl = document.getElementById('rc-sum-orig');
+        var sumPromoEl = document.getElementById('rc-sum-promo');
+        var sumTotalEl = document.getElementById('rc-sum-total');
+        var mobTotalEl = document.getElementById('rc-mobile-total');
+        var mobQtyEl = document.getElementById('rc-mobile-qty');
+        var voucherBtn = document.getElementById('rc-voucher-toggle');
+        var voucherDrawer = document.getElementById('rc-voucher-drawer');
+
+        function rupiah(n) {
+            return 'Rp' + Math.max(0, Math.round(n)).toLocaleString('id-ID');
+        }
+
+        function recalcCart() {
+            var checkedRows = 0;
+            var totalQty = 0;
+            var origTotal = 0;
+            var netTotal = 0;
+            var allChecks = cartRoot.querySelectorAll('.rc-item-check');
+
+            cartRoot.querySelectorAll('.rc-item').forEach(function (row) {
+                var cb = row.querySelector('.rc-item-check');
+                if (cb && cb.checked) {
+                    var qty = parseInt(row.dataset.qty || '1', 10) || 1;
+                    var price = parseFloat(row.dataset.price || '0') || 0;
+                    var orig = parseFloat(row.dataset.orig || price) || price;
+                    checkedRows++;
+                    totalQty += qty;
+                    origTotal += orig * qty;
+                    netTotal += price * qty;
+                }
+            });
+
+            var saved = Math.max(0, origTotal - netTotal);
+            if (selCountEl) selCountEl.textContent = checkedRows;
+            if (sumQtyEl) sumQtyEl.textContent = totalQty;
+            if (sumOrigEl) sumOrigEl.textContent = rupiah(origTotal);
+            if (sumPromoEl) sumPromoEl.textContent = '-' + rupiah(saved);
+            if (sumTotalEl) sumTotalEl.textContent = rupiah(netTotal);
+            if (mobTotalEl) mobTotalEl.textContent = rupiah(netTotal);
+            if (mobQtyEl) mobQtyEl.textContent = totalQty;
+
+            if (selectAll) {
+                selectAll.checked = allChecks.length > 0 && checkedRows === allChecks.length;
+            }
+            cartRoot.querySelectorAll('.rc-store').forEach(function (st) {
+                var stCb = st.querySelector('.rc-store-check');
+                var items = st.querySelectorAll('.rc-item-check');
+                var checked = st.querySelectorAll('.rc-item-check:checked');
+                if (stCb) stCb.checked = items.length > 0 && checked.length === items.length;
+            });
+        }
+
+        if (selectAll) {
+            selectAll.addEventListener('change', function () {
+                cartRoot.querySelectorAll('.rc-item-check, .rc-store-check').forEach(function (cb) {
+                    cb.checked = selectAll.checked;
+                });
+                recalcCart();
+            });
+        }
+
+        cartRoot.querySelectorAll('.rc-store-check').forEach(function (stCb) {
+            stCb.addEventListener('change', function () {
+                var group = stCb.closest('.rc-store');
+                if (group) {
+                    group.querySelectorAll('.rc-item-check').forEach(function (cb) {
+                        cb.checked = stCb.checked;
+                    });
+                }
+                recalcCart();
+            });
+        });
+
+        cartRoot.querySelectorAll('.rc-item-check').forEach(function (cb) {
+            cb.addEventListener('change', recalcCart);
+        });
+
+        cartRoot.querySelectorAll('[data-toggle-note]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var wrap = btn.nextElementSibling;
+                if (!wrap) return;
+                wrap.hidden = !wrap.hidden;
+                if (!wrap.hidden) {
+                    var inp = wrap.querySelector('input');
+                    if (inp) inp.focus();
+                }
+            });
+        });
+
+        if (voucherBtn && voucherDrawer) {
+            voucherBtn.addEventListener('click', function () {
+                voucherDrawer.hidden = !voucherDrawer.hidden;
+            });
+        }
+
+        // Input manual & tombol +/- jumlah barang di keranjang (langsung update DB & total)
+        cartRoot.querySelectorAll('.rc-qty-form').forEach(function (qForm) {
+            var input = qForm.querySelector('.rc-qty-input');
+            var row = qForm.closest('.rc-item');
+            if (!input) return;
+            var initialVal = parseInt(input.value, 10) || 1;
+            var maxStock = parseInt(input.max, 10) || 9999;
+
+            function submitQty(nextVal) {
+                if (nextVal < 0) nextVal = 0;
+                if (nextVal > maxStock) nextVal = maxStock;
+                input.value = nextVal;
+                if (row) {
+                    row.dataset.qty = String(Math.max(1, nextVal));
+                    recalcCart();
+                }
+                qForm.submit();
+            }
+
+            // Pilih seluruh angka saat diklik supaya langsung mudah ketik misal "10"
+            input.addEventListener('focus', function () { input.select(); });
+
+            // Update preview total secara instan saat user mengetik angka
+            input.addEventListener('input', function () {
+                var v = parseInt(input.value, 10);
+                if (!isNaN(v) && v >= 1 && row) {
+                    row.dataset.qty = String(Math.min(maxStock, v));
+                    recalcCart();
+                }
+            });
+
+            // Simpan ke server saat selesai ketik (blur/change) atau tekan Enter
+            input.addEventListener('change', function () {
+                var v = parseInt(input.value, 10);
+                if (isNaN(v) || v < 1) v = 1;
+                if (v > maxStock) v = maxStock;
+                if (v !== initialVal) {
+                    submitQty(v);
+                } else {
+                    input.value = initialVal;
+                }
+            });
+
+            qForm.querySelectorAll('.rc-qty-step').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var delta = parseInt(btn.getAttribute('data-delta') || '0', 10);
+                    var cur = parseInt(input.value, 10) || 1;
+                    var next = cur + delta;
+                    if (next > maxStock) next = maxStock;
+                    submitQty(next);
+                });
+            });
+        });
+
+        recalcCart();
+    }
+
+    // C. Rating & Reviews: Filter Pill & Lightbox Zoom Foto
+    var rrFilters = document.getElementById('rr-filters');
+    var rrList = document.getElementById('rr-list');
+    var rrEmpty = document.getElementById('rr-empty');
+    if (rrFilters && rrList) {
+        rrFilters.querySelectorAll('[data-rr-filter]').forEach(function (pill) {
+            pill.addEventListener('click', function () {
+                rrFilters.querySelectorAll('[data-rr-filter]').forEach(function (p) {
+                    p.classList.remove('is-active');
+                });
+                pill.classList.add('is-active');
+
+                var mode = pill.getAttribute('data-rr-filter') || 'all';
+                var cards = Array.prototype.slice.call(rrList.querySelectorAll('.rr-card'));
+
+                cards.sort(function (a, b) {
+                    if (mode === 'highest') return (+b.dataset.rating) - (+a.dataset.rating);
+                    if (mode === 'lowest') return (+a.dataset.rating) - (+b.dataset.rating);
+                    if (mode === 'newest') return (+a.dataset.days) - (+b.dataset.days);
+                    return (+a.dataset.idx) - (+b.dataset.idx);
+                });
+                cards.forEach(function (c) { rrList.appendChild(c); });
+
+                var visible = 0;
+                cards.forEach(function (c) {
+                    var show = true;
+                    if (mode === 'verified') show = c.dataset.verified === '1';
+                    if (mode === 'photos') show = c.dataset.photos === '1';
+                    c.hidden = !show;
+                    if (show) visible++;
+                });
+                if (rrEmpty) rrEmpty.hidden = visible > 0;
+            });
+        });
+    }
+
+    var lightbox = document.getElementById('rr-lightbox');
+    var lbImg = document.getElementById('rr-lightbox-img');
+    if (lightbox && lbImg) {
+        document.querySelectorAll('[data-zoom-photo]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                lbImg.src = btn.getAttribute('data-zoom-photo') || '';
+                lightbox.hidden = false;
+            });
+        });
+        lightbox.querySelectorAll('[data-close-lightbox]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                lightbox.hidden = true;
+            });
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && !lightbox.hidden) lightbox.hidden = true;
+        });
+    }
+})();
