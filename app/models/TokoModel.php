@@ -318,13 +318,18 @@ class TokoModel
     public function incomingOrders(array $storeIds, string $status = '', int $limit = 30): array
     {
         if (!$storeIds) return [];
+        if (!class_exists('PesananModel', false)) {
+            require_once BASE_PATH . '/app/models/PesananModel.php';
+        }
+        new PesananModel($this->db);
+
         $in = implode(',', array_map('intval', $storeIds));
         $where = "oi.store_id IN ({$in})";
         if ($status !== '' && in_array($status, ['pending', 'paid', 'processing', 'shipped', 'completed', 'cancelled'], true)) {
             $where .= " AND o.status = '" . $this->db->real_escape_string($status) . "'";
         }
 
-        $sql = "SELECT o.id, o.order_code, o.shipping_address, o.payment_method, o.payment_proof, o.status, o.created_at,
+        $sql = "SELECT o.id, o.order_code, o.shipping_address, o.courier, o.payment_category, o.payment_method, o.payment_proof, o.status, o.created_at,
                        u.name AS buyer_name, u.phone AS buyer_phone,
                        SUM(oi.subtotal) AS store_subtotal,
                        SUM(oi.quantity) AS total_qty,
@@ -346,12 +351,21 @@ class TokoModel
     /** Perbarui status pesanan (memastikan order memang berisi item dari toko penjual ini). */
     public function updateOrderStatus(array $storeIds, int $orderId, string $newStatus): bool
     {
-        if (!$storeIds || !in_array($newStatus, ['pending', 'paid', 'processing', 'shipped', 'completed', 'cancelled'], true)) {
+        if (!$storeIds || !in_array($newStatus, ['processing', 'shipped', 'cancelled'], true)) {
             return false;
         }
         $in = implode(',', array_map('intval', $storeIds));
-        $check = $this->db->query("SELECT 1 FROM order_items WHERE order_id = {$orderId} AND store_id IN ({$in}) LIMIT 1");
+        $check = $this->db->query(
+            "SELECT o.status FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id
+             WHERE oi.order_id = {$orderId} AND oi.store_id IN ({$in})
+             LIMIT 1"
+        );
         if (!$check || $check->num_rows === 0) {
+            return false;
+        }
+        $current = $check->fetch_assoc()['status'] ?? '';
+        if (in_array($current, ['completed', 'cancelled'], true)) {
             return false;
         }
         $stmt = $this->db->prepare('UPDATE orders SET status = ? WHERE id = ?');
