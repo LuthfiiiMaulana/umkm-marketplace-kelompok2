@@ -124,10 +124,15 @@ CREATE TABLE `orders` (
   `user_id` int(10) UNSIGNED NOT NULL,
   `promo_id` int(10) UNSIGNED DEFAULT NULL,
   `discount_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `subtotal_produk` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `ongkir` decimal(12,2) NOT NULL DEFAULT 0.00,
   `total_amount` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `courier` varchar(60) DEFAULT 'Reguler UMKM',
   `shipping_address` text NOT NULL,
+  `payment_category` enum('bank_transfer','ewallet','cod') NOT NULL DEFAULT 'bank_transfer',
   `payment_method` varchar(50) DEFAULT NULL,
   `payment_proof` varchar(255) DEFAULT NULL,
+  `payment_deadline` datetime DEFAULT NULL,
   `status` enum('pending','paid','processing','shipped','completed','cancelled') NOT NULL DEFAULT 'pending',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -738,6 +743,23 @@ ALTER TABLE `stores`
 ALTER TABLE `wishlists`
   ADD CONSTRAINT `fk_wishlists_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_wishlists_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Table structure for table `user_addresses` (Buku Alamat Pembeli di Checkout)
+--
+CREATE TABLE IF NOT EXISTS `user_addresses` (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) UNSIGNED NOT NULL,
+  `label` varchar(40) NOT NULL DEFAULT 'Rumah',
+  `recipient_name` varchar(120) NOT NULL,
+  `phone` varchar(30) NOT NULL DEFAULT '',
+  `address` text NOT NULL,
+  `is_default` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_ua_user` (`user_id`),
+  CONSTRAINT `fk_ua_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
