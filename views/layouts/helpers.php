@@ -526,3 +526,78 @@ if (!function_exists('product_showcase_reviews')) {
         return array_merge($list, $samples);
     }
 }
+
+
+/**
+ * Daftar kanal pembayaran resmi SIRakyat Marketplace (Transfer Bank, E-Wallet & COD).
+ */
+if (!function_exists('payment_channels')) {
+    function payment_channels(): array
+    {
+        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+        $f = BASE_URL . '/public/img/payment/';
+        return [
+            'bank_transfer' => [
+                'BCA'     => ['name' => 'Bank BCA',     'number' => '8820 4519 0012',     'holder' => 'SIRakyat Marketplace', 'badge' => 'Transfer Bank', 'logo' => $w . 'Bank_Central_Asia.svg?width=200',      'fallback' => $f . 'bca.svg'],
+                'BRI'     => ['name' => 'Bank BRI',     'number' => '0341 0100 8821 509', 'holder' => 'SIRakyat Marketplace', 'badge' => 'Transfer Bank', 'logo' => $w . 'BRI_2020.svg?width=200',               'fallback' => $f . 'bri.svg'],
+                'Mandiri' => ['name' => 'Bank Mandiri', 'number' => '1330 0194 8271 0',   'holder' => 'SIRakyat Marketplace', 'badge' => 'Transfer Bank', 'logo' => $w . 'Bank_Mandiri_logo_2016.svg?width=200', 'fallback' => $f . 'mandiri.svg'],
+            ],
+            'ewallet' => [
+                'OVO'   => ['name' => 'OVO',   'number' => '0812-8899-1001', 'holder' => 'SIRakyat Marketplace', 'badge' => 'E-Wallet', 'logo' => $w . 'Logo_ovo_purple.svg?width=200', 'fallback' => $f . 'ovo.svg'],
+                'DANA'  => ['name' => 'DANA',  'number' => '0812-8899-1002', 'holder' => 'SIRakyat Marketplace', 'badge' => 'E-Wallet', 'logo' => $w . 'Logo_dana_blue.svg?width=200',  'fallback' => $f . 'dana.svg'],
+                'GoPay' => ['name' => 'GoPay', 'number' => '0812-8899-1003', 'holder' => 'SIRakyat Marketplace', 'badge' => 'E-Wallet', 'logo' => $w . 'GoPay_logo.svg?width=200',      'fallback' => $f . 'gopay.svg'],
+            ],
+            'cod' => [
+                'COD'   => ['name' => 'COD (Bayar di Tempat)', 'number' => '', 'holder' => 'Bayar tunai langsung ke kurir saat paket diterima', 'badge' => 'COD', 'logo' => 'https://img.icons8.com/fluency/96/cash-on-delivery.png', 'fallback' => $f . 'cod.svg'],
+            ],
+        ];
+    }
+}
+
+/** Cari detail kanal pembayaran berdasarkan kategori & kode/nama metode. */
+if (!function_exists('find_payment_channel')) {
+    function find_payment_channel(?string $category, ?string $method): array
+    {
+        $channels = payment_channels();
+        $cat = $category ?: 'bank_transfer';
+        $met = trim((string) $method);
+
+        if (isset($channels[$cat][$met])) {
+            return $channels[$cat][$met];
+        }
+        foreach ($channels as $cKey => $list) {
+            foreach ($list as $k => $info) {
+                if (strcasecmp($k, $met) === 0 || strcasecmp($info['name'], $met) === 0 || stripos($met, $k) !== false) {
+                    return $info;
+                }
+            }
+        }
+        return [
+            'name'     => $met ?: 'Bank BCA',
+            'number'   => '8820 4519 0012',
+            'holder'   => 'SIRakyat Marketplace',
+            'badge'    => 'Transfer Bank',
+            'logo'     => 'https://commons.wikimedia.org/wiki/Special:FilePath/Bank_Central_Asia.svg?width=200',
+            'fallback' => BASE_URL . '/public/img/payment/bca.svg',
+        ];
+    }
+}
+
+/** Label & kelas badge status pesanan yang konsisten untuk pembeli & penjual. */
+if (!function_exists('order_status_meta')) {
+    function order_status_meta(string $status, ?string $paymentProof = null): array
+    {
+        if ($status === 'pending' && !empty($paymentProof)) {
+            return ['label' => 'Menunggu Verifikasi', 'buyer_cls' => 'is-paid', 'seller_cls' => 'is-warn'];
+        }
+        $map = [
+            'pending'    => ['label' => 'Menunggu Pembayaran', 'buyer_cls' => 'is-pending',    'seller_cls' => 'is-warn'],
+            'paid'       => ['label' => 'Menunggu Verifikasi', 'buyer_cls' => 'is-paid',       'seller_cls' => 'is-warn'],
+            'processing' => ['label' => 'Diproses',            'buyer_cls' => 'is-processing', 'seller_cls' => 'is-blue'],
+            'shipped'    => ['label' => 'Dikirim',             'buyer_cls' => 'is-shipped',    'seller_cls' => 'is-amber'],
+            'completed'  => ['label' => 'Selesai',             'buyer_cls' => 'is-completed',  'seller_cls' => 'is-green'],
+            'cancelled'  => ['label' => 'Dibatalkan',          'buyer_cls' => 'is-cancelled',  'seller_cls' => 'is-red'],
+        ];
+        return $map[$status] ?? ['label' => ucfirst($status), 'buyer_cls' => 'is-pending', 'seller_cls' => 'is-warn'];
+    }
+}
