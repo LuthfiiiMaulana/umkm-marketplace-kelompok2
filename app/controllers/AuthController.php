@@ -13,7 +13,7 @@ class AuthController extends Controller
     public function login(): void
     {
         if (Session::isLoggedIn()) {
-            $this->redirect(Session::homeFor(Session::role()));
+            $this->redirect('/');
         }
 
         $error = Session::flash('error');
@@ -39,7 +39,8 @@ class AuthController extends Controller
                 } else {
                     Session::login($user);
                     $this->log((int) $user['id'], 'login', "User {$user['name']} ({$user['role']}) berhasil login dari IP " . ($_SERVER['REMOTE_ADDR'] ?? '-'));
-                    $this->redirect(Session::homeFor($user['role']));
+                    // Semua akun diarahkan ke Beranda Utama dulu; akses Panel Penjual/Admin lewat menu Pusat Penjual/Dashboard
+                    $this->redirect('/');
                 }
             }
         }
@@ -50,7 +51,7 @@ class AuthController extends Controller
     public function register(): void
     {
         if (Session::isLoggedIn()) {
-            $this->redirect(Session::homeFor(Session::role()));
+            $this->redirect('/');
         }
 
         $errors = [];
