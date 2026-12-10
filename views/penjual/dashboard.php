@@ -1,14 +1,6 @@
 <?php
 require BASE_PATH . '/views/layouts/sidebar_panel.php';
 
-$statusMap = [
-    'pending'    => ['label' => 'Menunggu Konfirmasi', 'cls' => 'is-warn'],
-    'paid'       => ['label' => 'Sudah Dibayar',       'cls' => 'is-blue'],
-    'processing' => ['label' => 'Diproses',            'cls' => 'is-blue'],
-    'shipped'    => ['label' => 'Dikirim',             'cls' => 'is-amber'],
-    'completed'  => ['label' => 'Selesai',             'cls' => 'is-green'],
-    'cancelled'  => ['label' => 'Dibatalkan',          'cls' => 'is-red'],
-];
 $totalCatProd = 0;
 foreach ($categories as $c) $totalCatProd += (int) $c['total_prod'];
 $catTints = ['#FFF1F2', '#EEF5FF', '#FFF7E6', '#F3ECFF'];
@@ -141,7 +133,7 @@ $catTints = ['#FFF1F2', '#EEF5FF', '#FFF7E6', '#F3ECFF'];
         <div class="sp-order-mini-list">
             <?php if ($orders): ?>
                 <?php foreach (array_slice($orders, 0, 4) as $ord):
-                    $st = $statusMap[$ord['status']] ?? ['label' => ucfirst($ord['status']), 'cls' => 'is-warn'];
+                    $st = order_status_meta($ord['status'] ?? 'pending', $ord['payment_proof'] ?? null);
                 ?>
                     <a href="<?= BASE_URL ?>/penjual/pesanan" class="sp-order-mini">
                         <img src="<?= e(product_image($ord['first_product_image'], $ord['first_product_slug'])) ?>" alt="" class="sp-thumb" onerror="this.src='<?= BASE_URL ?>/public/img/ui/placeholder.svg';">
@@ -149,7 +141,7 @@ $catTints = ['#FFF1F2', '#EEF5FF', '#FFF7E6', '#F3ECFF'];
                             <b>#<?= e($ord['order_code']) ?></b>
                             <span><?= e(date('d M Y · H:i', strtotime($ord['created_at']))) ?></span>
                         </div>
-                        <span class="sp-pill <?= e($st['cls']) ?>"><?= e($st['label']) ?></span>
+                        <span class="sp-pill <?= e($st['seller_cls']) ?>"><?= e($st['label']) ?></span>
                         <b class="sp-order-mini__amt"><?= rupiah($ord['store_subtotal']) ?></b>
                     </a>
                 <?php endforeach; ?>
