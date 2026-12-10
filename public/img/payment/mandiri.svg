@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="120" height="40">
+  <rect width="120" height="40" rx="8" fill="#003D79"/>
+  <path d="M12 13c18-6 36 4 56-3 14-5 28-4 40 1v4c-12-5-26-5-40 0-20 7-38-3-56 2v-4z" fill="#FFB81C"/>
+  <text x="60" y="30" text-anchor="middle" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="800" letter-spacing=".5">mandiri</text>
+</svg>
