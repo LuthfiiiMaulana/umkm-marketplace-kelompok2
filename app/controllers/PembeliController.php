@@ -153,16 +153,74 @@ class PembeliController extends Controller
             $totalQty += (int) $it['quantity'];
         }
 
-        $user = $this->model('UserModel')->findById($uid);
+        $userModel = $this->model('UserModel');
+        $user = $userModel->findById($uid);
+        $addresses = $userModel->getAddresses($uid);
+        $defaultAddress = $addresses[0] ?? [
+            'id'             => 0,
+            'label'          => 'Utama',
+            'recipient_name' => $user['name'] ?? '',
+            'phone'          => $user['phone'] ?? '',
+            'address'        => $user['address'] ?? '',
+            'is_default'     => 1,
+        ];
         $promos = $this->model('PesananModel')->activePromos();
 
         $this->view('pembeli/checkout', [
-            'title'    => 'Checkout Pesanan',
-            'items'    => $items,
-            'subtotal' => $subtotal,
-            'totalQty' => $totalQty,
-            'user'     => $user,
-            'promos'   => $promos,
+            'title'          => 'Checkout Pesanan',
+            'bodyClass'      => 'co-page-body',
+            'items'          => $items,
+            'subtotal'       => $subtotal,
+            'totalQty'       => $totalQty,
+            'user'           => $user,
+            'addresses'      => $addresses,
+            'defaultAddress' => $defaultAddress,
+            'promos'         => $promos,
+        ]);
+    }
+
+    /** POST /pembeli/simpanAlamat - Simpan / ubah alamat pengiriman via AJAX dari drawer Pilih Alamat */
+    public function simpanAlamat(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!Session::isLoggedIn() || !in_array(Session::role(), ['buyer', 'seller'], true)) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'message' => 'Silakan login terlebih dahulu.']);
+            return;
+        }
+        if (!Session::verifyCsrf($_POST['csrf'] ?? null)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'message' => 'Sesi tidak valid, muat ulang halaman.']);
+            return;
+        }
+        $uid       = Session::userId();
+        $id        = (int) ($_POST['address_id'] ?? 0);
+        $label     = trim($_POST['label'] ?? 'Rumah');
+        $recipient = trim($_POST['recipient_name'] ?? '');
+        $phone     = trim($_POST['phone'] ?? '');
+        $address   = trim($_POST['address'] ?? '');
+        $isDefault = !empty($_POST['is_default']) ? 1 : 0;
+
+        if ($recipient === '' || $address === '') {
+            echo json_encode(['ok' => false, 'message' => 'Nama penerima dan alamat lengkap wajib diisi.']);
+            return;
+        }
+
+        $userModel = $this->model('UserModel');
+        $savedId = $userModel->saveAddress($uid, [
+            'id'             => $id,
+            'label'          => $label,
+            'recipient_name' => $recipient,
+            'phone'          => $phone,
+            'address'        => $address,
+            'is_default'     => $isDefault,
+        ]);
+        $addresses = $userModel->getAddresses($uid);
+        echo json_encode([
+            'ok'        => $savedId > 0,
+            'saved_id'  => $savedId,
+            'addresses' => $addresses,
+            'message'   => $savedId > 0 ? 'Alamat berhasil disimpan.' : 'Gagal menyimpan alamat.',
         ]);
     }
 
@@ -204,12 +262,20 @@ class PembeliController extends Controller
             $this->redirect('pembeli/keranjang');
         }
 
-        $recipient = trim($_POST['recipient_name'] ?? '');
-        $phone     = trim($_POST['recipient_phone'] ?? '');
-        $address   = trim($_POST['shipping_address'] ?? '');
-        $courier   = trim($_POST['courier'] ?? 'Reguler UMKM');
-        $payMethod = trim($_POST['payment_method'] ?? 'Transfer Bank BCA');
-        $promoCode = trim($_POST['promo_code'] ?? '');
+        $recipient   = trim($_POST['recipient_name'] ?? '');
+        $phone       = trim($_POST['recipient_phone'] ?? '');
+        $address     = trim($_POST['shipping_address'] ?? '');
+        $courier     = trim($_POST['courier'] ?? 'Reguler UMKM');
+        $payCategory = trim($_POST['payment_category'] ?? 'bank_transfer');
+        $payMethod   = trim($_POST['payment_method'] ?? 'BCA');
+        $promoCode   = trim($_POST['promo_code'] ?? '');
+
+        if (!in_array($payCategory, ['bank_transfer', 'ewallet', 'cod'], true)) {
+            $payCategory = 'bank_transfer';
+        }
+        if ($payCategory === 'cod') {
+            $payMethod = 'COD';
+        }
 
         if ($address === '') {
             Session::flash('error', 'Alamat pengiriman wajib diisi.');
@@ -218,7 +284,7 @@ class PembeliController extends Controller
 
         $fullAddress = ($recipient !== '' ? $recipient : (Session::user()['name'] ?? 'Pembeli'))
             . ($phone !== '' ? " ({$phone})" : '')
-            . " - {$address} [Kurir: {$courier}]";
+            . " - {$address}";
 
         $subtotal = 0.0;
         foreach ($items as $it) {
@@ -244,54 +310,187 @@ class PembeliController extends Controller
             }
         }
 
-        $shippingCost = $courier === 'Kilat Next Day' ? 15000.0 : 0.0; // Gratis ongkir UMKM reguler
-        $totalAmount = max(0.0, $subtotal - $discountAmount + $shippingCost);
-
-        // Upload bukti pembayaran opsional (wajib untuk non-COD jika diunggah)
-        $proofFile = null;
-        if (!empty($_FILES['payment_proof']['name']) && $_FILES['payment_proof']['error'] === UPLOAD_ERR_OK) {
-            $ext = strtolower(pathinfo($_FILES['payment_proof']['name'], PATHINFO_EXTENSION));
-            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-                Session::flash('error', 'Format bukti pembayaran harus JPG, PNG, atau WEBP.');
-                $this->redirect('pembeli/checkout');
-            }
-            if ($_FILES['payment_proof']['size'] > 2 * 1024 * 1024) {
-                Session::flash('error', 'Ukuran bukti pembayaran maksimal 2 MB.');
-                $this->redirect('pembeli/checkout');
-            }
-            $dir = BASE_PATH . '/public/img/bukti';
-            if (!is_dir($dir)) {
-                mkdir($dir, 0775, true);
-            }
-            $proofFile = 'bukti_' . $uid . '_' . time() . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-            move_uploaded_file($_FILES['payment_proof']['tmp_name'], $dir . '/' . $proofFile);
-        }
+        $courierCosts = [
+            'Reguler UMKM'   => 0.0,
+            'Hemat UMKM'     => 5000.0,
+            'Kilat Next Day' => 15000.0,
+        ];
+        $shippingCost = $courierCosts[$courier] ?? 0.0;
+        $totalAmount  = max(0.0, $subtotal - $discountAmount + $shippingCost);
 
         $order = $pesananModel->createOrder(
             $uid,
             $items,
             $fullAddress,
+            $courier,
+            $payCategory,
             $payMethod,
-            $proofFile,
             $promoId,
+            $subtotal,
+            $shippingCost,
             $discountAmount,
             $totalAmount
         );
         $cartModel->clear($uid);
-        $this->log($uid, 'checkout', "Membuat pesanan {$order['order_code']} sebesar Rp" . number_format($totalAmount, 0, ',', '.'));
+        $this->log($uid, 'checkout', "Membuat pesanan {$order['order_code']} ({$payMethod}) sebesar Rp" . number_format($totalAmount, 0, ',', '.'));
 
-        Session::flash('success', "Pesanan {$order['order_code']} berhasil dibuat! Silakan pantau status pesanan Anda.");
+        // COD langsung diproses ke Riwayat Pesanan; Transfer Bank / E-Wallet ke halaman Instruksi Pembayaran
+        if ($payCategory === 'cod') {
+            Session::flash('success', "Pesanan COD {$order['order_code']} berhasil dibuat dan langsung diproses penjual!");
+            $this->redirect('pembeli/riwayat');
+        }
+
+        Session::flash('success', "Pesanan {$order['order_code']} berhasil dibuat. Silakan selesaikan pembayaran & unggah bukti transfer.");
+        $this->redirect('pembeli/pembayaran/' . (int) $order['id']);
+    }
+
+    /** GET /pembeli/pembayaran/{orderId} - Halaman Instruksi Pembayaran & Upload Bukti */
+    public function pembayaran($orderId = 0): void
+    {
+        Session::requireRole(['buyer', 'seller']);
+        $oid = (int) ($orderId ?: ($_GET['order_id'] ?? 0));
+        if ($oid <= 0) {
+            $this->redirect('pembeli/riwayat');
+        }
+
+        $order = $this->model('PesananModel')->findUserOrder($oid, Session::userId());
+        if (!$order) {
+            Session::flash('error', 'Pesanan tidak ditemukan.');
+            $this->redirect('pembeli/riwayat');
+        }
+
+        if (($order['payment_category'] ?? '') === 'cod') {
+            $this->redirect('pembeli/riwayat');
+        }
+
+        $this->view('pembeli/pembayaran', [
+            'title' => 'Pembayaran #' . $order['order_code'],
+            'order' => $order,
+        ]);
+    }
+
+    /** POST /pembeli/uploadBukti - Unggah bukti transfer & ubah status jadi Menunggu Verifikasi (paid) */
+    public function uploadBukti(): void
+    {
+        $this->guardPostRole();
+        $uid = Session::userId();
+        $oid = (int) ($_POST['order_id'] ?? 0);
+        if ($oid <= 0) {
+            $this->redirect('pembeli/riwayat');
+        }
+
+        $pesananModel = $this->model('PesananModel');
+        $order = $pesananModel->findUserOrder($oid, $uid);
+        if (!$order) {
+            Session::flash('error', 'Pesanan tidak ditemukan.');
+            $this->redirect('pembeli/riwayat');
+        }
+
+        if (empty($_POST['confirm_paid'])) {
+            Session::flash('error', 'Centang konfirmasi bahwa Anda telah melakukan pembayaran terlebih dahulu.');
+            $this->redirect('pembeli/pembayaran/' . $oid);
+        }
+
+        if (empty($_FILES['payment_proof']['name']) || $_FILES['payment_proof']['error'] !== UPLOAD_ERR_OK) {
+            Session::flash('error', 'Silakan pilih foto/screenshot bukti pembayaran (JPG, PNG, atau WEBP).');
+            $this->redirect('pembeli/pembayaran/' . $oid);
+        }
+
+        $ext = strtolower(pathinfo($_FILES['payment_proof']['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            Session::flash('error', 'Format bukti pembayaran harus JPG, PNG, atau WEBP.');
+            $this->redirect('pembeli/pembayaran/' . $oid);
+        }
+        if ($_FILES['payment_proof']['size'] > 2 * 1024 * 1024) {
+            Session::flash('error', 'Ukuran bukti pembayaran maksimal 2 MB.');
+            $this->redirect('pembeli/pembayaran/' . $oid);
+        }
+
+        $dir = BASE_PATH . '/public/img/bukti';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $fileName = 'bukti_' . $uid . '_' . $oid . '_' . time() . '.' . $ext;
+        if (!move_uploaded_file($_FILES['payment_proof']['tmp_name'], $dir . '/' . $fileName)) {
+            Session::flash('error', 'Gagal menyimpan file bukti pembayaran.');
+            $this->redirect('pembeli/pembayaran/' . $oid);
+        }
+
+        $pesananModel->attachPaymentProof($oid, $uid, $fileName);
+        $this->log($uid, 'upload_payment', "Mengunggah bukti pembayaran untuk pesanan {$order['order_code']}.");
+        Session::flash('success', "Bukti pembayaran untuk {$order['order_code']} berhasil diunggah! Pesanan kini menunggu verifikasi penjual.");
         $this->redirect('pembeli/riwayat');
+    }
+
+    /** POST /pembeli/terimaPesanan - Konfirmasi pesanan diterima (shipped -> completed) & cairkan saldo ke toko */
+    public function terimaPesanan(): void
+    {
+        $this->guardPostRole();
+        $uid = Session::userId();
+        $oid = (int) ($_POST['order_id'] ?? 0);
+        if ($oid <= 0) {
+            $this->redirect('pembeli/riwayat');
+        }
+
+        $res = $this->model('PesananModel')->completeOrderAndCreditStores($oid, $uid);
+        if ($res) {
+            $this->log($uid, 'complete_order', "Mengonfirmasi pesanan {$res['order_code']} selesai. Saldo toko bertambah Rp" . number_format($res['credited'], 0, ',', '.'));
+            Session::flash('success', "Pesanan {$res['order_code']} selesai! Terima kasih telah berbelanja produk UMKM lokal. Dana telah diteruskan ke saldo penjual.");
+        } else {
+            Session::flash('error', 'Pesanan belum berstatus Dikirim atau sudah selesai sebelumnya.');
+        }
+        $this->redirect('pembeli/riwayat');
+    }
+
+    /** GET /pembeli/notifikasi - Halaman Notifikasi (Status Pesanan + Event, Promo & Update Produk) */
+    public function notifikasi(): void
+    {
+        Session::requireRole(['buyer', 'seller', 'admin']);
+        $uid = Session::userId();
+        $pesananModel = $this->model('PesananModel');
+        $orders = $pesananModel->ordersByUser($uid);
+        $promos = $pesananModel->activePromos();
+        $newProducts = $this->model('ProdukModel')->latest(4);
+
+        $this->view('pembeli/notifikasi', [
+            'title'       => 'Notifikasi',
+            'bodyClass'   => 'notif-page-body',
+            'orders'      => $orders,
+            'promos'      => $promos,
+            'newProducts' => $newProducts,
+        ]);
+    }
+
+    /** GET /pembeli/statusPesanan - Daftar Lengkap Notifikasi Status Pesanan (dari Lihat Semua) */
+    public function statusPesanan(): void
+    {
+        Session::requireRole(['buyer', 'seller', 'admin']);
+        $orders = $this->model('PesananModel')->ordersByUser(Session::userId());
+        $this->view('pembeli/status_pesanan', [
+            'title'     => 'Status Pesanan',
+            'bodyClass' => 'notif-page-body',
+            'orders'    => $orders,
+        ]);
     }
 
     /** GET /pembeli/riwayat - Halaman Riwayat & Status Pesanan Pembeli */
     public function riwayat(): void
     {
         Session::requireRole(['buyer', 'seller']);
-        $orders = $this->model('PesananModel')->ordersByUser(Session::userId());
+        $filter = trim($_GET['status'] ?? '');
+        $allOrders = $this->model('PesananModel')->ordersByUser(Session::userId());
+        $orders = $allOrders;
+        if ($filter !== '' && in_array($filter, ['pending', 'paid', 'processing', 'shipped', 'completed', 'cancelled'], true)) {
+            $orders = array_values(array_filter($allOrders, static function ($o) use ($filter) {
+                return ($o['status'] ?? '') === $filter;
+            }));
+        }
         $this->view('pembeli/riwayat_pesanan', [
-            'title'  => 'Pesanan Saya',
-            'orders' => $orders,
+            'title'        => 'Pesanan Saya',
+            'bodyClass'    => 'orders-page-body',
+            'orders'       => $orders,
+            'allCount'     => count($allOrders),
+            'filterStatus' => $filter,
         ]);
     }
 
