@@ -299,12 +299,18 @@ class PenjualController extends Controller
         $ctx = $this->guardSellerPost();
         $orderId = (int) ($_POST['order_id'] ?? 0);
         $status  = trim($_POST['status'] ?? '');
+        $labels  = [
+            'processing' => 'Diproses',
+            'shipped'    => 'Dikirim',
+            'cancelled'  => 'Dibatalkan',
+        ];
 
         if ($orderId > 0 && $ctx['tokoModel']->updateOrderStatus($ctx['store_ids'], $orderId, $status)) {
-            $this->log(Session::userId(), 'update_order', "Mengubah status pesanan #{$orderId} menjadi {$status}.");
-            Session::flash('success', "Status pesanan berhasil diperbarui menjadi \"" . ucfirst($status) . "\".");
+            $label = $labels[$status] ?? ucfirst($status);
+            $this->log(Session::userId(), 'update_order', "Mengubah status pesanan #{$orderId} menjadi {$label}.");
+            Session::flash('success', "Status pesanan berhasil diperbarui menjadi \"{$label}\".");
         } else {
-            Session::flash('error', 'Gagal memperbarui status pesanan.');
+            Session::flash('error', 'Gagal memperbarui status pesanan. Status Selesai dikonfirmasi langsung oleh pembeli.');
         }
         $this->redirect('penjual/pesanan');
     }

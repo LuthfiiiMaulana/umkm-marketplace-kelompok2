@@ -567,3 +567,145 @@ img { display: block; max-width: 100%; }
     }
     .sp-mnav.is-active { color: var(--sp-primary); font-weight: 800; }
 }
+
+/* ---------- Pembayaran & Verifikasi Pesanan Panel Penjual ---------- */
+.sp-pay-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px 3px 5px;
+    border-radius: 999px;
+    background: #FFF1F2;
+    color: var(--sp-primary);
+    margin-bottom: 4px;
+}
+.sp-pay-chip.is-cod {
+    background: #E9F8F1;
+    color: #0F7A4D;
+}
+.sp-pay-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 5px;
+    padding: 2px 5px;
+    flex-shrink: 0;
+}
+.sp-pay-logo {
+    height: 15px;
+    max-width: 48px;
+    width: auto;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+.sp-order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+.sp-btn-xs--green {
+    background: #15803D;
+    color: #FFFFFF;
+}
+.sp-btn-xs--green:hover { background: #166534; }
+.sp-btn-xs--primary {
+    background: var(--sp-primary);
+    color: #FFFFFF;
+}
+.sp-btn-xs--primary:hover { background: var(--sp-primary-dark); }
+.sp-btn--green { background: #15803D; color: #FFFFFF; border-color: #15803D; }
+.sp-btn--green:hover { background: #166534; }
+.sp-btn--sm { padding: 6px 12px; font-size: 12.5px; }
+
+/* Animasi Modal & Komponen Interaktif Edit Produk / Konfirmasi Pesanan */
+.sp-modal--pop { animation: spModalPop .2s cubic-bezier(.16, 1, .3, 1); }
+@keyframes spModalPop {
+    from { opacity: 0; transform: translateY(14px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.sp-oa-summary {
+    background: #FAFBFD;
+    border: 1px solid #EAECF2;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+}
+.sp-oa-summary > div { display: flex; justify-content: space-between; gap: 10px; }
+.sp-oa-summary span { color: var(--sp-muted); }
+
+.sp-clickable-prod { cursor: pointer; transition: opacity .15s; }
+.sp-clickable-prod:hover b { color: var(--sp-primary); text-decoration: underline; }
+.sp-prod-preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #FAFBFD;
+    border: 1px dashed #D6DAE4;
+    margin-bottom: 14px;
+}
+.sp-prod-img-preview {
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid #E2E5EE;
+    background: #FFF;
+    flex-shrink: 0;
+}
+.sp-prod-preview-bar__info b { display: block; font-size: 13.5px; }
+.sp-prod-preview-bar__info span { display: block; font-size: 12px; color: var(--sp-muted); }
+.sp-price-hint { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--sp-primary); }
+
+.sp-stock-stepper {
+    display: flex;
+    align-items: stretch;
+    border: 1px solid #D8DCE6;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #FFF;
+}
+.sp-stock-stepper button {
+    width: 34px;
+    border: 0;
+    background: #F4F5F8;
+    color: var(--sp-text);
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+.sp-stock-stepper button:hover { background: #FFF0F1; color: var(--sp-primary); }
+.sp-stock-stepper input {
+    border: 0 !important;
+    border-radius: 0 !important;
+    text-align: center;
+    padding: 9px 4px !important;
+    box-shadow: none !important;
+}
+.sp-status-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sp-status-pill {
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1.5px solid #D8DCE6;
+    background: #FFF;
+    font-size: 12.8px;
+    font-weight: 700;
+    color: var(--sp-muted);
+    cursor: pointer;
+    transition: all .16s;
+}
+.sp-status-pill.is-active {
+    border-color: var(--sp-primary);
+    background: #FFF2F3;
+    color: var(--sp-primary);
+}

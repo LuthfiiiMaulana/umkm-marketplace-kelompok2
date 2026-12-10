@@ -43,6 +43,12 @@ class ProdukModel
         return $this->fetchAll($this->baseSelect() . ' ORDER BY p.id ASC LIMIT ?', 'i', [$limit]);
     }
 
+    /** Produk terbaru ditambahkan (untuk feed Update Barang di Notifikasi). */
+    public function latest(int $limit = 4): array
+    {
+        return $this->fetchAll($this->baseSelect() . ' ORDER BY p.id DESC LIMIT ?', 'i', [$limit]);
+    }
+
     /** Rekomendasi: urut terlaris. */
     public function recommended(int $limit = 10): array
     {

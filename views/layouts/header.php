@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/public/css/style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/public/css/style.css?v=<?= @filemtime(BASE_PATH . '/public/css/style.css') ?: 1 ?>">
     <script>
     // onerror berantai: foto cadangan (data-fallback) -> placeholder lokal
     function imgFallback(img) {
@@ -22,7 +22,7 @@
     }
     </script>
 </head>
-<body>
+<body<?= !empty($bodyClass) ? ' class="' . e($bodyClass) . '"' : '' ?>>
 <div class="topbar">
     <div class="container topbar__inner">
         <div class="topbar__links">
@@ -74,8 +74,9 @@
                 <?php if (!empty($wishCount)): ?><span class="icon-badge"><?= (int) $wishCount ?></span><?php endif; ?>
             </a>
 
-            <a href="<?= BASE_URL ?>/pembeli/riwayat" class="header-icon-btn header-icon-btn--bell" title="Transaksi &amp; Notifikasi" aria-label="Transaksi &amp; Notifikasi">
+            <a href="<?= BASE_URL ?>/pembeli/notifikasi" class="header-icon-btn header-icon-btn--bell" title="Notifikasi" aria-label="Notifikasi">
                 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <?php if ($authUser): ?><span class="icon-dot" aria-hidden="true"></span><?php endif; ?>
             </a>
 
             <a href="<?= BASE_URL ?>/pembeli/keranjang" class="header-icon-btn" title="Keranjang Belanja" aria-label="Keranjang Belanja">

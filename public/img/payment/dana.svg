@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" width="120" height="40">
+  <rect width="120" height="40" rx="8" fill="#118EEA"/>
+  <circle cx="24" cy="20" r="10" fill="#FFFFFF"/>
+  <path d="M18 18c2.2-1.8 4.4-1.8 6 0 1.6 1.8 3.8 1.8 6 0v4c-2.2 1.8-4.4 1.8-6 0-1.6-1.8-3.8-1.8-6 0v-4z" fill="#118EEA"/>
+  <text x="41" y="26.5" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="18.5" font-weight="900" letter-spacing=".8">DANA</text>
+</svg>

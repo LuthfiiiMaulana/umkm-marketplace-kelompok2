@@ -413,35 +413,58 @@
     });
 })();
 
-// ---------- 6. Interaktivitas Halaman Checkout (Kurir, Pembayaran, Voucher AJAX & Preview Bukti) ----------
+// ---------- 6. Interaktivitas Halaman Checkout (Pilih Alamat Shopee, Kurir, Kanal Pembayaran & Voucher AJAX) ----------
 (function () {
     var form = document.getElementById('checkout-form');
     if (!form) return;
 
     var subtotal = parseFloat(form.getAttribute('data-subtotal') || '0') || 0;
     var promoUrl = form.getAttribute('data-promo-url') || '';
+    var saveAddrUrl = form.getAttribute('data-save-addr-url') || '';
+    var csrfToken = form.getAttribute('data-csrf') || '';
     var shippingCost = 0;
+    var shippingOrig = 10000;
     var discountAmount = 0;
 
     var shipText = document.getElementById('co-shipping-text');
     var discRow = document.getElementById('co-discount-row');
     var discText = document.getElementById('co-discount-text');
     var totalEl = document.getElementById('co-grand-total');
+    var mobTotalEl = document.getElementById('co-mob-total');
+    var mobSaveEl = document.getElementById('co-mob-save');
+    var mobSubmitBtn = document.getElementById('co-mob-submit-btn');
 
     var promoInput = document.getElementById('promo_code');
     var applyBtn = document.getElementById('apply-voucher-btn');
     var voucherMsg = document.getElementById('voucher-msg');
+    var voucherBadgeTop = document.getElementById('co-voucher-badge-top');
 
-    var payInstText = document.getElementById('pay-instruction-text');
-    var proofWrap = document.getElementById('proof-upload-wrap');
-    var proofInput = document.getElementById('payment_proof');
-    var proofPreview = document.getElementById('proof-preview');
+    var payCatInput = document.getElementById('co-pay-category');
+    var payPreview = document.getElementById('pay-transfer-preview');
+    var payCodNote = document.getElementById('pay-cod-note');
+    var payLogo = document.getElementById('co-pay-logo');
+    var payBadge = document.getElementById('co-pay-badge');
+    var payName = document.getElementById('co-pay-name');
+    var payNum = document.getElementById('co-pay-number');
+    var payHolder = document.getElementById('co-pay-holder');
+    var copyBtn = document.getElementById('co-copy-number');
+    var submitBtn = document.getElementById('co-submit-btn');
 
     function rupiah(n) {
         return 'Rp' + Math.max(0, Math.round(n)).toLocaleString('id-ID');
     }
 
+    function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
     function recalc() {
+        var grand = Math.max(0, subtotal - discountAmount + shippingCost);
+        var savedShip = Math.max(0, shippingOrig - shippingCost);
+        var totalSaved = savedShip + discountAmount;
+
         if (shipText) {
             shipText.textContent = shippingCost > 0 ? rupiah(shippingCost) : 'Gratis';
             shipText.classList.toggle('text-green', shippingCost === 0);
@@ -450,37 +473,56 @@
             discRow.hidden = discountAmount <= 0;
             discText.textContent = '-' + rupiah(discountAmount);
         }
-        if (totalEl) {
-            totalEl.textContent = rupiah(subtotal - discountAmount + shippingCost);
+        if (totalEl) totalEl.textContent = rupiah(grand);
+        if (mobTotalEl) mobTotalEl.textContent = rupiah(grand);
+        if (mobSaveEl) {
+            mobSaveEl.hidden = totalSaved <= 0;
+            mobSaveEl.textContent = 'Hemat ' + rupiah(totalSaved);
+        }
+    }
+
+    function syncPayment(radio) {
+        if (!radio) return;
+        var cat = radio.getAttribute('data-category') || 'bank_transfer';
+        var isCod = cat === 'cod';
+        if (payCatInput) payCatInput.value = cat;
+        if (payPreview) payPreview.hidden = isCod;
+        if (payCodNote) payCodNote.hidden = !isCod;
+        if (!isCod) {
+            if (payLogo) {
+                payLogo.src = radio.getAttribute('data-logo') || '';
+                payLogo.alt = radio.getAttribute('data-name') || '';
+            }
+            if (payBadge) payBadge.textContent = radio.getAttribute('data-badge') || '';
+            if (payName) payName.textContent = radio.getAttribute('data-name') || '';
+            if (payNum) payNum.textContent = radio.getAttribute('data-number') || '';
+            if (payHolder) payHolder.textContent = radio.getAttribute('data-holder') || 'SIRakyat Marketplace';
+            if (copyBtn) copyBtn.setAttribute('data-copy', radio.getAttribute('data-number') || '');
+        }
+        if (submitBtn) {
+            submitBtn.textContent = isCod ? 'Buat Pesanan COD Sekarang' : 'Buat Pesanan & Lanjut Bayar';
+        }
+        if (mobSubmitBtn) {
+            mobSubmitBtn.textContent = isCod ? 'Buat Pesanan COD' : 'Buat Pesanan';
         }
     }
 
     form.querySelectorAll('input[name="courier"]').forEach(function (radio) {
         radio.addEventListener('change', function () {
             shippingCost = parseFloat(radio.getAttribute('data-cost') || '0') || 0;
+            shippingOrig = parseFloat(radio.getAttribute('data-orig') || '0') || 0;
             recalc();
         });
     });
 
     form.querySelectorAll('input[name="payment_method"]').forEach(function (radio) {
         radio.addEventListener('change', function () {
-            if (payInstText) payInstText.textContent = radio.getAttribute('data-info') || '';
-            if (proofWrap) proofWrap.hidden = radio.value.indexOf('COD') !== -1;
+            syncPayment(radio);
         });
     });
 
-    if (proofInput && proofPreview) {
-        proofInput.addEventListener('change', function () {
-            var file = proofInput.files && proofInput.files[0];
-            if (!file) { proofPreview.hidden = true; return; }
-            var reader = new FileReader();
-            reader.onload = function (ev) {
-                proofPreview.src = ev.target.result;
-                proofPreview.hidden = false;
-            };
-            reader.readAsDataURL(file);
-        });
-    }
+    var checkedPay = form.querySelector('input[name="payment_method"]:checked');
+    if (checkedPay) syncPayment(checkedPay);
 
     function checkVoucher(code) {
         if (!promoUrl) return;
@@ -495,6 +537,9 @@
                     voucherMsg.textContent = data.message || '';
                 }
                 discountAmount = data.ok ? (parseFloat(data.discount) || 0) : 0;
+                if (voucherBadgeTop) {
+                    voucherBadgeTop.textContent = data.ok ? ('-' + rupiah(discountAmount)) : 'Pilih / Ketik Kode';
+                }
                 recalc();
             })
             .catch(function () {
@@ -518,6 +563,230 @@
             if (promoInput) promoInput.value = code;
             checkVoucher(code);
         });
+    });
+
+    // ---- Drawer "Pilih Alamat" Gaya Shopee ----
+    var openAddrCard = document.getElementById('co-open-addr-btn');
+    var addrSheet = document.getElementById('addr-sheet');
+    var addrTitle = document.getElementById('addr-sheet-title');
+    var addrBack = document.getElementById('addr-sheet-back');
+    var listView = document.getElementById('addr-list-view');
+    var formView = document.getElementById('addr-form-view');
+    var listContainer = document.getElementById('addr-list-container');
+    var openAddBtn = document.getElementById('addr-open-add');
+    var afId = document.getElementById('af-id');
+    var afName = document.getElementById('af-name');
+    var afPhone = document.getElementById('af-phone');
+    var afLabel = document.getElementById('af-label');
+    var afAddress = document.getElementById('af-address');
+    var afDefault = document.getElementById('af-default');
+    var afMsg = document.getElementById('af-msg');
+    var afCancel = document.getElementById('af-cancel');
+    var afSave = document.getElementById('af-save');
+
+    var hName = document.getElementById('co-h-name');
+    var hPhone = document.getElementById('co-h-phone');
+    var hAddr = document.getElementById('co-h-address');
+    var dLabel = document.getElementById('co-addr-label');
+    var dName = document.getElementById('co-addr-name');
+    var dPhone = document.getElementById('co-addr-phone');
+    var dText = document.getElementById('co-addr-text');
+
+    function applySelectedAddress(ad) {
+        if (hName) hName.value = ad.recipient_name || '';
+        if (hPhone) hPhone.value = ad.phone || '';
+        if (hAddr) hAddr.value = ad.address || '';
+        if (dLabel) dLabel.textContent = ad.is_default ? 'Utama' : (ad.label || 'Alamat');
+        if (dName) dName.textContent = ad.recipient_name || 'Pembeli';
+        if (dPhone) dPhone.textContent = ad.phone ? '(' + ad.phone + ')' : '';
+        if (dText) {
+            dText.textContent = ad.address || '';
+            dText.classList.remove('is-empty');
+        }
+    }
+
+    function showListView() {
+        if (listView) listView.hidden = false;
+        if (formView) formView.hidden = true;
+        if (addrTitle) addrTitle.textContent = 'Pilih Alamat';
+        if (afMsg) afMsg.hidden = true;
+    }
+
+    function setLabelChip(lbl) {
+        if (afLabel) afLabel.value = lbl || 'Utama';
+        document.querySelectorAll('[data-set-label]').forEach(function (c) {
+            c.classList.toggle('is-active', c.getAttribute('data-set-label') === (lbl || 'Utama'));
+        });
+    }
+
+    function showFormView(mode, data) {
+        if (listView) listView.hidden = true;
+        if (formView) formView.hidden = false;
+        if (addrTitle) addrTitle.textContent = mode === 'edit' ? 'Ubah Alamat' : 'Tambah Alamat Baru';
+        if (afMsg) afMsg.hidden = true;
+        if (afId) afId.value = data && data.id ? data.id : '0';
+        if (afName) afName.value = (data && data.recipient_name) || (hName ? hName.value : '');
+        if (afPhone) afPhone.value = (data && data.phone) || (hPhone ? hPhone.value : '');
+        if (afAddress) afAddress.value = (data && data.address) || '';
+        if (afDefault) afDefault.checked = data ? !!data.is_default : true;
+        setLabelChip((data && data.label) || 'Utama');
+    }
+
+    function renderAddressList(addresses, selectedId) {
+        if (!listContainer) return;
+        if (!addresses || !addresses.length) {
+            listContainer.innerHTML = '<div class="addr-empty">Belum ada alamat tersimpan.</div>';
+            return;
+        }
+        listContainer.innerHTML = addresses.map(function (ad, idx) {
+            var sel = selectedId ? (String(ad.id) === String(selectedId)) : (idx === 0);
+            var pill = Number(ad.is_default) ? '<span class="addr-default-pill">Utama</span>' : '<span class="addr-label-pill">' + esc(ad.label || 'Rumah') + '</span>';
+            var ph = ad.phone ? '<span>| ' + esc(ad.phone) + '</span>' : '';
+            return '<div class="addr-item ' + (sel ? 'is-selected' : '') + '"' +
+                ' data-addr-id="' + esc(ad.id) + '"' +
+                ' data-addr-label="' + esc(ad.label) + '"' +
+                ' data-addr-name="' + esc(ad.recipient_name) + '"' +
+                ' data-addr-phone="' + esc(ad.phone) + '"' +
+                ' data-addr-text="' + esc(ad.address) + '"' +
+                ' data-addr-default="' + esc(ad.is_default) + '">' +
+                '<button type="button" class="addr-item__pick" data-pick-addr>' +
+                    '<span class="addr-radio"></span>' +
+                    '<div class="addr-item__info">' +
+                        '<div class="addr-item__top"><b>' + esc(ad.recipient_name) + '</b>' + ph + '</div>' +
+                        '<p>' + esc(ad.address) + '</p>' + pill +
+                    '</div>' +
+                '</button>' +
+                '<button type="button" class="addr-item__edit" data-edit-addr>Ubah</button>' +
+            '</div>';
+        }).join('');
+    }
+
+    if (openAddrCard && addrSheet) {
+        var openSheet = function () {
+            showListView();
+            addrSheet.hidden = false;
+        };
+        openAddrCard.addEventListener('click', openSheet);
+        openAddrCard.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openSheet(); }
+        });
+    }
+
+    if (addrBack && addrSheet) {
+        addrBack.addEventListener('click', function () {
+            if (formView && !formView.hidden) {
+                showListView();
+            } else {
+                addrSheet.hidden = true;
+            }
+        });
+    }
+    document.querySelectorAll('[data-close-addr]').forEach(function (el) {
+        el.addEventListener('click', function () { if (addrSheet) addrSheet.hidden = true; });
+    });
+
+    if (openAddBtn) {
+        openAddBtn.addEventListener('click', function () {
+            showFormView('add', { id: 0, recipient_name: hName ? hName.value : '', phone: hPhone ? hPhone.value : '', address: '', label: 'Rumah', is_default: 1 });
+        });
+    }
+    if (afCancel) afCancel.addEventListener('click', showListView);
+
+    document.querySelectorAll('[data-set-label]').forEach(function (c) {
+        c.addEventListener('click', function () { setLabelChip(c.getAttribute('data-set-label')); });
+    });
+
+    if (listContainer) {
+        listContainer.addEventListener('click', function (ev) {
+            var item = ev.target.closest('.addr-item');
+            if (!item) return;
+            var data = {
+                id: item.getAttribute('data-addr-id'),
+                label: item.getAttribute('data-addr-label'),
+                recipient_name: item.getAttribute('data-addr-name'),
+                phone: item.getAttribute('data-addr-phone'),
+                address: item.getAttribute('data-addr-text'),
+                is_default: item.getAttribute('data-addr-default') === '1'
+            };
+            if (ev.target.closest('[data-edit-addr]')) {
+                showFormView('edit', data);
+                return;
+            }
+            if (ev.target.closest('[data-pick-addr]')) {
+                listContainer.querySelectorAll('.addr-item').forEach(function (el) { el.classList.remove('is-selected'); });
+                item.classList.add('is-selected');
+                applySelectedAddress(data);
+                if (addrSheet) addrSheet.hidden = true;
+            }
+        });
+    }
+
+    if (afSave) {
+        afSave.addEventListener('click', function () {
+            var name = (afName.value || '').trim();
+            var phone = (afPhone.value || '').trim();
+            var addr = (afAddress.value || '').trim();
+            if (!name || !addr) {
+                if (afMsg) {
+                    afMsg.hidden = false;
+                    afMsg.className = 'voucher-msg voucher-msg--err';
+                    afMsg.textContent = 'Nama penerima dan alamat lengkap wajib diisi.';
+                }
+                return;
+            }
+            afSave.disabled = true;
+            afSave.textContent = 'Menyimpan...';
+            var fd = new FormData();
+            fd.append('csrf', csrfToken);
+            fd.append('address_id', afId.value || '0');
+            fd.append('label', afLabel.value || 'Utama');
+            fd.append('recipient_name', name);
+            fd.append('phone', phone);
+            fd.append('address', addr);
+            fd.append('is_default', afDefault && afDefault.checked ? '1' : '0');
+
+            fetch(saveAddrUrl, { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    afSave.disabled = false;
+                    afSave.textContent = 'Simpan & Gunakan Alamat';
+                    if (!res.ok) {
+                        if (afMsg) {
+                            afMsg.hidden = false;
+                            afMsg.className = 'voucher-msg voucher-msg--err';
+                            afMsg.textContent = res.message || 'Gagal menyimpan alamat.';
+                        }
+                        return;
+                    }
+                    renderAddressList(res.addresses || [], res.saved_id);
+                    var picked = (res.addresses || []).filter(function (a) { return String(a.id) === String(res.saved_id); })[0] || {
+                        recipient_name: name, phone: phone, address: addr, label: afLabel.value, is_default: afDefault.checked
+                    };
+                    applySelectedAddress(picked);
+                    showListView();
+                    if (addrSheet) addrSheet.hidden = true;
+                })
+                .catch(function () {
+                    afSave.disabled = false;
+                    afSave.textContent = 'Simpan & Gunakan Alamat';
+                    if (afMsg) {
+                        afMsg.hidden = false;
+                        afMsg.className = 'voucher-msg voucher-msg--err';
+                        afMsg.textContent = 'Terjadi gangguan jaringan saat menyimpan alamat.';
+                    }
+                });
+        });
+    }
+
+    // Pastikan alamat terisi sebelum submit; jika kosong, buka langsung drawer Pilih Alamat
+    form.addEventListener('submit', function (ev) {
+        if (!hAddr || !hAddr.value.trim()) {
+            ev.preventDefault();
+            if (addrSheet) {
+                showFormView('add', { id: 0, recipient_name: hName ? hName.value : '', phone: hPhone ? hPhone.value : '', address: '', label: 'Utama', is_default: 1 });
+                addrSheet.hidden = false;
+            }
+        }
     });
 
     recalc();
@@ -939,6 +1208,107 @@
         });
         document.addEventListener('keydown', function (ev) {
             if (ev.key === 'Escape' && !lightbox.hidden) lightbox.hidden = true;
+        });
+    }
+})();
+
+// ---------- 11. Halaman Pembayaran & Riwayat (Salin Nomor/Nominal, Countdown 24 Jam, Preview Bukti & Modal) ----------
+(function () {
+    // A. Tombol Salin Nomor Rekening / E-Wallet / Nominal (mendukung HTTP LAN & HTTPS)
+    function copyText(text, btn) {
+        if (!text) return;
+        function done() {
+            var orig = btn.getAttribute('data-orig-label') || btn.textContent;
+            btn.setAttribute('data-orig-label', orig);
+            btn.textContent = 'Tersalin ✓';
+            btn.classList.add('is-copied');
+            setTimeout(function () {
+                btn.textContent = orig;
+                btn.classList.remove('is-copied');
+            }, 1800);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {
+                fallbackCopy(text, done);
+            });
+        } else {
+            fallbackCopy(text, done);
+        }
+    }
+
+    function fallbackCopy(text, cb) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        cb();
+    }
+
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            copyText(btn.getAttribute('data-copy') || '', btn);
+        });
+    });
+
+    // B. Hitung Mundur Batas Waktu Pembayaran (24 Jam)
+    var cdEl = document.getElementById('pay-countdown');
+    if (cdEl) {
+        var deadlineMs = Date.parse(cdEl.getAttribute('data-deadline') || '');
+        if (!isNaN(deadlineMs)) {
+            var pad = function (n) { return String(Math.max(0, n)).padStart(2, '0'); };
+            var tickCd = function () {
+                var diff = Math.floor((deadlineMs - Date.now()) / 1000);
+                if (diff <= 0) {
+                    cdEl.textContent = '00 : 00 : 00';
+                    return;
+                }
+                var h = Math.floor(diff / 3600);
+                var m = Math.floor((diff % 3600) / 60);
+                var s = diff % 60;
+                cdEl.textContent = pad(h) + ' : ' + pad(m) + ' : ' + pad(s);
+            };
+            tickCd();
+            setInterval(tickCd, 1000);
+        }
+    }
+
+    // C. Preview Instan Foto Bukti Pembayaran (/pembeli/pembayaran)
+    var proofFile = document.getElementById('pay_proof_file');
+    var proofImg = document.getElementById('pay-proof-preview');
+    if (proofFile && proofImg) {
+        proofFile.addEventListener('change', function () {
+            var file = proofFile.files && proofFile.files[0];
+            if (!file) { proofImg.hidden = true; return; }
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                proofImg.src = ev.target.result;
+                proofImg.hidden = false;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // D. Modal Preview Bukti Pembayaran di Riwayat Pesanan Pembeli
+    var buyerModal = document.getElementById('buyer-proof-modal');
+    var buyerImg = document.getElementById('buyer-proof-img');
+    var buyerTitle = document.getElementById('buyer-proof-title');
+    if (buyerModal && buyerImg) {
+        document.querySelectorAll('[data-buyer-proof]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                buyerImg.src = btn.getAttribute('data-buyer-proof') || '';
+                if (buyerTitle) buyerTitle.textContent = 'Bukti Pembayaran ' + (btn.getAttribute('data-buyer-code') || '');
+                buyerModal.hidden = false;
+            });
+        });
+        buyerModal.querySelectorAll('[data-close-buyer-proof]').forEach(function (el) {
+            el.addEventListener('click', function () { buyerModal.hidden = true; });
+        });
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape' && !buyerModal.hidden) buyerModal.hidden = true;
         });
     }
 })();
