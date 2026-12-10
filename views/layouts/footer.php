@@ -94,6 +94,6 @@ $akunHref = Session::isLoggedIn() ? BASE_URL . '/pembeli/akun' : BASE_URL . '/au
     </div>
 </div>
 
-<script src="<?= BASE_URL ?>/public/js/main.js"></script>
+<script src="<?= BASE_URL ?>/public/js/main.js?v=<?= @filemtime(BASE_PATH . '/public/js/main.js') ?: 1 ?>"></script>
 </body>
 </html>
