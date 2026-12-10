@@ -75,13 +75,150 @@ class UserModel
         return null;
     }
 
-    /** Perbarui nama, nomor HP, dan alamat user. */
+    /** Pastikan tabel user_addresses tersedia untuk fitur Pilih Alamat di checkout. */
+    public function ensureAddressesSchema(): void
+    {
+        static $checked = false;
+        if ($checked) return;
+        $checked = true;
+        try {
+            $this->db->query(
+                "CREATE TABLE IF NOT EXISTS user_addresses (
+                    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT UNSIGNED NOT NULL,
+                    label VARCHAR(40) NOT NULL DEFAULT 'Rumah',
+                    recipient_name VARCHAR(120) NOT NULL,
+                    phone VARCHAR(30) NOT NULL DEFAULT '',
+                    address TEXT NOT NULL,
+                    is_default TINYINT(1) NOT NULL DEFAULT 0,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    INDEX idx_ua_user (user_id),
+                    CONSTRAINT fk_ua_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB"
+            );
+        } catch (mysqli_sql_exception $e) {
+            // Abaikan bila hak terbatas
+        }
+    }
+
+    /** Ambil daftar alamat tersimpan milik user (otomatis sinkron dengan alamat utama di Pengaturan Akun). */
+    public function getAddresses(int $userId): array
+    {
+        $this->ensureAddressesSchema();
+        $user = $this->findById($userId);
+        $stmt = $this->db->prepare('SELECT * FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, id ASC');
+        $stmt->bind_param('i', $userId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+
+        // Jika belum ada di user_addresses tapi sudah punya alamat di Pengaturan Akun, seed otomatis sebagai alamat Utama
+        if (!$rows && $user && trim((string) ($user['address'] ?? '')) !== '') {
+            $newId = $this->saveAddress($userId, [
+                'label'          => 'Utama',
+                'recipient_name' => $user['name'] ?? 'Pembeli',
+                'phone'          => $user['phone'] ?? '',
+                'address'        => $user['address'],
+                'is_default'     => 1,
+            ]);
+            if ($newId > 0) {
+                $stmt2 = $this->db->prepare('SELECT * FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, id ASC');
+                $stmt2->bind_param('i', $userId);
+                $stmt2->execute();
+                $rows = $stmt2->get_result()->fetch_all(MYSQLI_ASSOC);
+                $stmt2->close();
+            }
+        }
+        return $rows;
+    }
+
+    /** Tambah atau perbarui alamat tersimpan milik user; sinkron ke users jika is_default = 1. */
+    public function saveAddress(int $userId, array $d): int
+    {
+        $this->ensureAddressesSchema();
+        $addrId    = (int) ($d['id'] ?? 0);
+        $label     = trim((string) ($d['label'] ?? 'Rumah')) ?: 'Rumah';
+        $recipient = trim((string) ($d['recipient_name'] ?? ''));
+        $phone     = trim((string) ($d['phone'] ?? ''));
+        $address   = trim((string) ($d['address'] ?? ''));
+        $isDefault = !empty($d['is_default']) ? 1 : 0;
+
+        if ($recipient === '' || $address === '') {
+            return 0;
+        }
+
+        // Bila user belum punya alamat sama sekali, otomatis jadikan Utama
+        $cntRes = $this->db->query("SELECT COUNT(*) AS n FROM user_addresses WHERE user_id = {$userId}");
+        if ($cntRes && (int) ($cntRes->fetch_assoc()['n'] ?? 0) === 0) {
+            $isDefault = 1;
+        }
+
+        if ($isDefault) {
+            $stmtReset = $this->db->prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?');
+            $stmtReset->bind_param('i', $userId);
+            $stmtReset->execute();
+            $stmtReset->close();
+        }
+
+        if ($addrId > 0) {
+            $stmt = $this->db->prepare(
+                'UPDATE user_addresses SET label = ?, recipient_name = ?, phone = ?, address = ?, is_default = ?
+                 WHERE id = ? AND user_id = ?'
+            );
+            $stmt->bind_param('ssssiii', $label, $recipient, $phone, $address, $isDefault, $addrId, $userId);
+            $stmt->execute();
+            $stmt->close();
+            $savedId = $addrId;
+        } else {
+            $stmt = $this->db->prepare(
+                'INSERT INTO user_addresses (user_id, label, recipient_name, phone, address, is_default)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->bind_param('issssi', $userId, $label, $recipient, $phone, $address, $isDefault);
+            $stmt->execute();
+            $savedId = (int) $this->db->insert_id;
+            $stmt->close();
+        }
+
+        if ($isDefault) {
+            $stmtU = $this->db->prepare('UPDATE users SET phone = IF(? <> "", ?, phone), address = ? WHERE id = ?');
+            $stmtU->bind_param('sssi', $phone, $phone, $address, $userId);
+            $stmtU->execute();
+            $stmtU->close();
+        }
+
+        return $savedId;
+    }
+
+    /** Perbarui nama, nomor HP, dan alamat user (sekalian sinkronkan alamat utama di user_addresses). */
     public function updateProfile(int $id, string $name, ?string $phone, ?string $address): void
     {
         $stmt = $this->db->prepare('UPDATE users SET name = ?, phone = ?, address = ? WHERE id = ?');
         $stmt->bind_param('sssi', $name, $phone, $address, $id);
         $stmt->execute();
         $stmt->close();
+
+        if ($address !== null && trim($address) !== '') {
+            $this->ensureAddressesSchema();
+            $res = $this->db->query("SELECT id FROM user_addresses WHERE user_id = {$id} AND is_default = 1 LIMIT 1");
+            $defRow = $res ? $res->fetch_assoc() : null;
+            if ($defRow) {
+                $aid = (int) $defRow['id'];
+                $pStr = $phone ?? '';
+                $stmtA = $this->db->prepare('UPDATE user_addresses SET recipient_name = ?, phone = ?, address = ? WHERE id = ?');
+                $stmtA->bind_param('sssi', $name, $pStr, $address, $aid);
+                $stmtA->execute();
+                $stmtA->close();
+            } else {
+                $this->saveAddress($id, [
+                    'label'          => 'Utama',
+                    'recipient_name' => $name,
+                    'phone'          => $phone ?? '',
+                    'address'        => $address,
+                    'is_default'     => 1,
+                ]);
+            }
+        }
     }
 
     /** Perbarui nama file foto profil (avatar). */
