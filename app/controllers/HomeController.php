@@ -8,6 +8,7 @@ class HomeController extends Controller
     {
         $produk = $this->model('ProdukModel');
         $kategori = $this->model('KategoriModel');
+        $adminModel = $this->model('AdminModel');
 
         // Filter kategori via ?category=slug (semua produk tetap dirender; yang tidak cocok disembunyikan,
         // sehingga JavaScript bisa memfilter instan tanpa reload)
@@ -22,6 +23,10 @@ class HomeController extends Controller
             'categories'  => $kategori->all(),
             'promo'       => $produk->promo(12),
             'recommended' => $produk->recommended(24),
+            'banners'     => $adminModel->activeHomepageBanners(),
+            'ads'         => $adminModel->activeHomepageAds(4),
+            'campaigns'   => $adminModel->activeCampaigns(4),
+            'flashSales'  => $adminModel->activeFlashSales(10),
         ]);
     }
 
@@ -52,6 +57,20 @@ class HomeController extends Controller
             'products' => $this->model('ProdukModel')->search(null, $q),
             'keyword'  => $q,
         ]);
+    }
+
+    /** /home/klikIklan/{id} - Catat klik iklan ke DB & arahkan ke target */
+    public function klikIklan(string $id = ''): void
+    {
+        $adId = (int) $id;
+        $target = '/';
+        if ($adId > 0) {
+            $url = $this->model('AdminModel')->recordAdClick($adId);
+            if ($url !== null && $url !== '') {
+                $target = $url;
+            }
+        }
+        $this->redirect($target);
     }
 
     /** /home/bantuan - Halaman Pusat Bantuan & Kontak CS SIRakyat */

@@ -225,6 +225,74 @@ if (!function_exists('product_image')) {
     }
 }
 
+if (!function_exists('product_image_url')) {
+    function product_image_url(array $p): string
+    {
+        return product_image(
+            $p['image'] ?? null,
+            (string) ($p['slug'] ?? ''),
+            (string) ($p['name'] ?? ''),
+            (string) ($p['category_slug'] ?? '')
+        );
+    }
+}
+
+if (!function_exists('avatar_image_url')) {
+    function avatar_image_url(?string $avatar): string
+    {
+        $v = trim((string) $avatar);
+        if ($v === '') return '';
+        if (strpos($v, 'data:image/') === 0 || preg_match('#^https?://#', $v)) {
+            return $v;
+        }
+        return BASE_URL . '/public/img/avatar/' . rawurlencode($v);
+    }
+}
+
+if (!function_exists('admin_kpi_svg')) {
+    /** Ikon duotone SVG buatan khusus untuk seluruh kartu KPI Panel Admin SIRakyat (bersih, tajam, non-generik). */
+    function admin_kpi_svg(string $key): string
+    {
+        $icons = [
+            'users' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="9.5" cy="8" r="3.8" fill="currentColor"/><path d="M2.5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5v.5h-14v-.5z" fill="currentColor" opacity="0.88"/><circle cx="17" cy="9.2" r="2.6" fill="currentColor" opacity="0.45"/><path d="M16.5 14.3c2.7.4 5 2 5 4.7v1h-4.2" fill="currentColor" opacity="0.4"/></svg>',
+            'store' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3.5 9.5L5 4h14l1.5 5.5a2.5 2.5 0 0 1-4.8.7 2.5 2.5 0 0 1-3.7 0 2.5 2.5 0 0 1-3.7 0 2.5 2.5 0 0 1-4.8-.7z" fill="currentColor"/><path d="M5 11.5h14V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7.5z" fill="currentColor" opacity="0.32"/><rect x="9.5" y="14" width="5" height="6.5" rx="1" fill="currentColor"/></svg>',
+            'orders' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 7h14l-1.3 12.2A2 2 0 0 1 15.7 21H8.3a2 2 0 0 1-2-1.8L5 7z" fill="currentColor" opacity="0.3"/><path d="M6.2 7h11.6l-.9 9.5a1.5 1.5 0 0 1-1.5 1.3H8.6a1.5 1.5 0 0 1-1.5-1.3L6.2 7z" fill="currentColor"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M9.5 12.5l1.7 1.7 3.3-3.4" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            'revenue' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="5.5" width="19" height="13" rx="3" fill="currentColor" opacity="0.28"/><rect x="2.5" y="8" width="19" height="10.5" rx="2.5" fill="currentColor"/><rect x="14.5" y="11.5" width="7" height="3.8" rx="1.6" fill="#ffffff" opacity="0.92"/><circle cx="16.8" cy="13.4" r="1" fill="currentColor"/></svg>',
+            'ads' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 10.5a2 2 0 0 1 2-2h3.5L18 4.5v13l-8.5-4H6a2 2 0 0 1-2-2v-1z" fill="currentColor"/><path d="M7.5 13.5l1.4 5.2a1.3 1.3 0 0 0 2.5-.5l-.7-4.7H7.5z" fill="currentColor" opacity="0.45"/><path d="M20 8.5a4.2 4.2 0 0 1 0 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+            'voucher' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 7.5A2 2 0 0 1 5 5.5h14a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6v2.2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.3 2.3 0 0 0 0-4.6V7.5z" fill="currentColor"/><circle cx="9.5" cy="9.8" r="1.2" fill="#ffffff"/><circle cx="14.5" cy="14.2" r="1.2" fill="#ffffff"/><path d="M14.5 9.5l-5 5" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round"/></svg>',
+            'promo' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.5l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 16.4l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 2.5z" fill="currentColor"/><circle cx="12" cy="11.5" r="2.4" fill="#ffffff" opacity="0.9"/></svg>',
+            'banner' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="currentColor" opacity="0.26"/><path d="M4.5 17.5l4.8-5.4a1.2 1.2 0 0 1 1.8 0l2.6 2.9 2-2.1a1.2 1.2 0 0 1 1.8 0l2 2.3v2.3a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z" fill="currentColor"/><circle cx="8.5" cy="9" r="1.7" fill="currentColor"/></svg>',
+            'eye' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M2.2 12C4.2 7.8 7.8 5.5 12 5.5s7.8 2.3 9.8 6.5c-2 4.2-5.6 6.5-9.8 6.5S4.2 16.2 2.2 12z" fill="currentColor" opacity="0.28"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="#ffffff"/></svg>',
+            'click' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6.5 3.5l12 7.2-5.3 1.8-2.2 5.5-4.5-14.5z" fill="currentColor"/><path d="M13.5 13.5l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/></svg>',
+            'percent' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="currentColor" opacity="0.24"/><path d="M15.5 8.5l-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="9" cy="9" r="1.8" fill="currentColor"/><circle cx="15" cy="15" r="1.8" fill="currentColor"/></svg>',
+            'flash' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M13.5 2L4.5 13.5h6.5L9.8 22l9.7-12h-6.4L13.5 2z" fill="currentColor"/></svg>',
+            'check' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="currentColor" opacity="0.25"/><circle cx="12" cy="12" r="7" fill="currentColor"/><path d="M8.8 12.2l2.1 2.1 4.3-4.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        ];
+        return $icons[$key] ?? $icons['promo'];
+    }
+}
+
+if (!function_exists('primary_banner_image')) {
+    /** Ambil gambar Banner #1 aktif dari DB (disinkronkan dengan Kelola Banner di Admin Panel). */
+    function primary_banner_image(): string
+    {
+        $fallback = 'https://commons.wikimedia.org/wiki/Special:FilePath/Batik%20Artisan%20Applying%20Wax%20with%20Canting%20in%20Trusmi%20Cirebon%20Indonesia.jpg?width=1200';
+        try {
+            $conn = require BASE_PATH . '/app/config/database.php';
+            $row = $conn->query("SELECT image FROM banners WHERE is_active = 1 AND image IS NOT NULL AND TRIM(image) <> '' ORDER BY sort_order ASC, id ASC LIMIT 1")->fetch_assoc();
+            if ($row && !empty($row['image'])) {
+                $img = trim((string) $row['image']);
+                if (strpos($img, 'http') === 0 || strpos($img, 'data:image/') === 0) {
+                    return $img;
+                }
+            }
+        } catch (Throwable $e) {
+            // Fallback bila query gagal
+        }
+        return $fallback;
+    }
+}
+
 /** Atribut <img> lengkap: src + onerror berantai (foto UMKM cadangan -> placeholder). */
 if (!function_exists('product_img_attrs')) {
     function product_img_attrs(array $p): string
@@ -238,10 +306,30 @@ if (!function_exists('product_img_attrs')) {
     }
 }
 
-/** Foto produk studio bersih & seragam untuk seluruh 10 kategori (Beranda & Favorit). */
+/** Foto produk studio bersih & seragam untuk seluruh kategori (sinkron real-time dengan DB categories.icon untuk Beranda, Favorit & Admin). */
 if (!function_exists('category_icon_url')) {
     function category_icon_url(string $slug): string
     {
+        static $dbIcons = null;
+        if ($dbIcons === null) {
+            $dbIcons = [];
+            try {
+                $conn = require BASE_PATH . '/app/config/database.php';
+                $res = $conn->query('SELECT slug, icon FROM categories');
+                while ($res && ($r = $res->fetch_assoc())) {
+                    $ic = trim((string) ($r['icon'] ?? ''));
+                    if ($ic !== '' && (strpos($ic, 'data:image/') === 0 || strpos($ic, 'http') === 0)) {
+                        $dbIcons[(string) $r['slug']] = $ic;
+                    }
+                }
+            } catch (Throwable $e) {
+                $dbIcons = [];
+            }
+        }
+        if ($slug !== '' && isset($dbIcons[$slug])) {
+            return $dbIcons[$slug];
+        }
+
         $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=240&h=240&fit=crop&q=85"; };
         $map = [
             ''             => $u('photo-1596755094514-f87e34085b2c'),
