@@ -190,11 +190,27 @@ class UserModel
         return $savedId;
     }
 
-    /** Perbarui nama, nomor HP, dan alamat user (sekalian sinkronkan alamat utama di user_addresses). */
-    public function updateProfile(int $id, string $name, ?string $phone, ?string $address): void
+    /** Cek apakah email sudah dipakai oleh user lain. */
+    public function emailExistsExcept(string $email, int $excludeId): bool
     {
-        $stmt = $this->db->prepare('UPDATE users SET name = ?, phone = ?, address = ? WHERE id = ?');
-        $stmt->bind_param('sssi', $name, $phone, $address, $id);
+        $stmt = $this->db->prepare('SELECT 1 FROM users WHERE email = ? AND id <> ? LIMIT 1');
+        $stmt->bind_param('si', $email, $excludeId);
+        $stmt->execute();
+        $exists = $stmt->get_result()->num_rows > 0;
+        $stmt->close();
+        return $exists;
+    }
+
+    /** Perbarui nama, email, nomor HP, dan alamat user (sekalian sinkronkan alamat utama di user_addresses). */
+    public function updateProfile(int $id, string $name, ?string $phone, ?string $address, ?string $email = null): void
+    {
+        if ($email !== null && $email !== '') {
+            $stmt = $this->db->prepare('UPDATE users SET name = ?, email = ?, phone = ?, address = ? WHERE id = ?');
+            $stmt->bind_param('ssssi', $name, $email, $phone, $address, $id);
+        } else {
+            $stmt = $this->db->prepare('UPDATE users SET name = ?, phone = ?, address = ? WHERE id = ?');
+            $stmt->bind_param('sssi', $name, $phone, $address, $id);
+        }
         $stmt->execute();
         $stmt->close();
 
@@ -249,5 +265,21 @@ class UserModel
         $stmt->execute();
         $stmt->close();
         return true;
+    }
+
+    /** Reset password berdasarkan email (untuk fitur Lupa Password) dan simpan hash baru ke database. */
+    public function resetPasswordByEmail(string $email, string $newPassword): ?array
+    {
+        $user = $this->findByEmail($email);
+        if (!$user) {
+            return null;
+        }
+        $hash = password_hash($newPassword, PASSWORD_DEFAULT);
+        $uid  = (int) $user['id'];
+        $stmt = $this->db->prepare('UPDATE users SET password = ? WHERE id = ?');
+        $stmt->bind_param('si', $hash, $uid);
+        $stmt->execute();
+        $stmt->close();
+        return $user;
     }
 }
