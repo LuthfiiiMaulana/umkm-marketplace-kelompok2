@@ -2,6 +2,7 @@
 require BASE_PATH . '/views/layouts/header.php';
 $csrf         = Session::csrfToken();
 $filterStatus = $filterStatus ?? '';
+$reviewedKeys = $reviewedKeys ?? [];
 ?>
 
 <!-- Mobile Sticky Header Pesanan Saya (Persis Referensi Shopee Foto 3) -->
@@ -195,10 +196,33 @@ $filterStatus = $filterStatus ?? '';
                             </button>
                         <?php endif; ?>
 
-                        <?php if ($stCode === 'completed' && $firstItem): ?>
-                            <a href="<?= BASE_URL ?>/home/detail/<?= rawurlencode($firstItem['slug']) ?>" class="sh-btn sh-btn--outline-red">
+                        <?php if ($stCode === 'completed' && $firstItem):
+                            $unreviewedItems = [];
+                            foreach ($items as $it) {
+                                $rk = ((int) $ord['id']) . '_' . ((int) $it['product_id']);
+                                if (empty($reviewedKeys[$rk])) {
+                                    $unreviewedItems[] = [
+                                        'product_id' => (int) $it['product_id'],
+                                        'name'       => $it['name'],
+                                        'store_name' => $it['store_name'],
+                                        'img'        => product_image($it['image'] ?? null, $it['slug'] ?? '', $it['name'] ?? '', $it['category_slug'] ?? ''),
+                                    ];
+                                }
+                            }
+                        ?>
+                            <a href="<?= BASE_URL ?>/home/detail/<?= rawurlencode($firstItem['slug']) ?>" class="sh-btn sh-btn--outline">
                                 Beli Lagi
                             </a>
+                            <?php if (!empty($unreviewedItems)): ?>
+                                <button type="button" class="sh-btn sh-btn--primary js-open-review"
+                                        data-order-id="<?= (int) $ord['id'] ?>"
+                                        data-order-code="#<?= e($ord['order_code']) ?>"
+                                        data-items='<?= e(json_encode($unreviewedItems)) ?>'>
+                                    &#9733; Beri Ulasan
+                                </button>
+                            <?php else: ?>
+                                <span class="sh-reviewed-badge">&#10003; Sudah Diulas</span>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </article>
@@ -254,6 +278,84 @@ $filterStatus = $filterStatus ?? '';
                 <button type="submit" class="btn btn--green" id="cr-submit-btn">Ya, Pesanan Diterima</button>
             </form>
         </div>
+    </div>
+</div>
+
+<!-- Modal Interaktif "Ulasan Produk" Gaya Ruparupa (Bintang, Tag Keunggulan, Maks. 3 Foto & Anonim) -->
+<div class="proof-modal rv-modal" id="review-modal" hidden role="dialog" aria-modal="true" aria-labelledby="rv-modal-title">
+    <div class="proof-modal__backdrop" data-close-review></div>
+    <div class="proof-modal__dialog rv-dialog">
+        <div class="rv-dialog__head">
+            <h3 id="rv-modal-title">Ulasan Produk</h3>
+            <button type="button" class="rv-dialog__close" data-close-review aria-label="Tutup">&times;</button>
+        </div>
+        <form method="post" action="<?= BASE_URL ?>/pembeli/kirimUlasan" enctype="multipart/form-data" id="rv-form" class="rv-dialog__body">
+            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+            <input type="hidden" name="order_id" id="rv-order-id" value="">
+            <input type="hidden" name="product_id" id="rv-product-id" value="">
+            <input type="hidden" name="rating" id="rv-rating" value="5">
+
+            <!-- Pemilih Produk (muncul jika pesanan berisi > 1 produk belum diulas) -->
+            <div class="rv-item-picker" id="rv-item-picker" hidden></div>
+
+            <!-- Info Produk Terpilih + 5 Bintang Interaktif -->
+            <div class="rv-prod-row">
+                <img id="rv-prod-img" src="" alt="Produk" class="rv-prod-img">
+                <div class="rv-prod-info">
+                    <b id="rv-prod-name">Nama Produk</b>
+                    <div class="rv-stars" id="rv-stars" role="radiogroup" aria-label="Pilih rating bintang">
+                        <button type="button" class="rv-star is-on" data-star="1" aria-label="1 bintang">&#9733;</button>
+                        <button type="button" class="rv-star is-on" data-star="2" aria-label="2 bintang">&#9733;</button>
+                        <button type="button" class="rv-star is-on" data-star="3" aria-label="3 bintang">&#9733;</button>
+                        <button type="button" class="rv-star is-on" data-star="4" aria-label="4 bintang">&#9733;</button>
+                        <button type="button" class="rv-star is-on" data-star="5" aria-label="5 bintang">&#9733;</button>
+                        <span class="rv-star-label" id="rv-star-label">Sangat Baik</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Apa saja yang baik? (Tag Pill Multi-Select) -->
+            <div class="rv-group">
+                <label class="rv-label">Apa saja yang baik?</label>
+                <div class="rv-tags" id="rv-tags">
+                    <label class="rv-tag"><input type="checkbox" name="tags[]" value="Kualitas produk baik"><span>Kualitas produk baik</span></label>
+                    <label class="rv-tag"><input type="checkbox" name="tags[]" value="Produk sangat membantu"><span>Produk sangat membantu</span></label>
+                    <label class="rv-tag"><input type="checkbox" name="tags[]" value="Sesuai dengan deskripsi"><span>Sesuai dengan deskripsi</span></label>
+                    <label class="rv-tag"><input type="checkbox" name="tags[]" value="Pengiriman cepat &amp; aman"><span>Pengiriman cepat &amp; aman</span></label>
+                </div>
+            </div>
+
+            <!-- Ceritakan Pengalaman Anda + Counter 0/250 -->
+            <div class="rv-group">
+                <div class="rv-label-row">
+                    <label class="rv-label" for="rv-comment">Ceritakan pengalaman Anda</label>
+                    <span class="rv-counter" id="rv-counter">0/250</span>
+                </div>
+                <textarea id="rv-comment" name="comment" rows="3" maxlength="250"
+                          placeholder="Tulis ulasan jujur tentang kualitas barang, kemasan, dan pelayanan toko UMKM..." required></textarea>
+            </div>
+
+            <!-- Unggah Foto (Maksimal 3 Foto + Preview & Tombol Hapus) -->
+            <div class="rv-group">
+                <label class="rv-label">Unggah Foto</label>
+                <div class="rv-photo-grid" id="rv-photo-grid">
+                    <label class="rv-photo-add" id="rv-photo-add-btn" for="rv-photo-input" title="Tambah foto ulasan">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        <span>Tambah</span>
+                    </label>
+                </div>
+                <input type="file" id="rv-photo-input" name="review_photos[]" accept="image/png,image/jpeg,image/webp" multiple hidden>
+                <small class="rv-photo-hint">Unggah maksimal 3 foto dengan format PNG, JPG, atau WEBP (maks. 2 MB per foto).</small>
+            </div>
+
+            <!-- Checkbox Mode Anonim -->
+            <label class="rv-anon-check">
+                <input type="checkbox" name="is_anonymous" value="1" id="rv-anon">
+                <span>Jangan tampilkan nama saya</span>
+            </label>
+
+            <button type="submit" class="btn btn--primary btn--lg rv-submit-btn" id="rv-submit-btn">Kirim Ulasan</button>
+        </form>
     </div>
 </div>
 
@@ -342,8 +444,156 @@ $filterStatus = $filterStatus ?? '';
         if (ev.key === 'Escape') {
             if (pModal) pModal.hidden = true;
             if (rModal) rModal.hidden = true;
+            var rvM = document.getElementById('review-modal');
+            if (rvM) rvM.hidden = true;
         }
     });
+
+    // ---- Interaktivitas Modal "Beri Ulasan" Gaya Ruparupa ----
+    var rvModal   = document.getElementById('review-modal');
+    var rvForm    = document.getElementById('rv-form');
+    var rvOrderId = document.getElementById('rv-order-id');
+    var rvProdId  = document.getElementById('rv-product-id');
+    var rvProdImg = document.getElementById('rv-prod-img');
+    var rvProdNm  = document.getElementById('rv-prod-name');
+    var rvPicker  = document.getElementById('rv-item-picker');
+    var rvRating  = document.getElementById('rv-rating');
+    var rvStarLbl = document.getElementById('rv-star-label');
+    var rvComment = document.getElementById('rv-comment');
+    var rvCounter = document.getElementById('rv-counter');
+    var rvFileInp = document.getElementById('rv-photo-input');
+    var rvGrid    = document.getElementById('rv-photo-grid');
+    var rvAddBtn  = document.getElementById('rv-photo-add-btn');
+    var rvSubmit  = document.getElementById('rv-submit-btn');
+    var starLabels = { 1: 'Sangat Kurang', 2: 'Kurang', 3: 'Cukup', 4: 'Baik', 5: 'Sangat Baik' };
+    var pickedFiles = [];
+
+    function paintStars(val) {
+        if (rvRating) rvRating.value = String(val);
+        if (rvStarLbl) rvStarLbl.textContent = starLabels[val] || 'Sangat Baik';
+        document.querySelectorAll('#rv-stars .rv-star').forEach(function (s) {
+            s.classList.toggle('is-on', (+s.getAttribute('data-star')) <= val);
+        });
+    }
+
+    function selectReviewItem(item) {
+        if (!item) return;
+        if (rvProdId) rvProdId.value = String(item.product_id || '');
+        if (rvProdImg) rvProdImg.src = item.img || '';
+        if (rvProdNm) rvProdNm.textContent = item.name || 'Produk UMKM';
+    }
+
+    function syncFileInput() {
+        if (!rvFileInp || typeof DataTransfer === 'undefined') return;
+        var dt = new DataTransfer();
+        pickedFiles.forEach(function (f) { dt.items.add(f); });
+        rvFileInp.files = dt.files;
+    }
+
+    function renderPhotoThumbs() {
+        if (!rvGrid || !rvAddBtn) return;
+        rvGrid.querySelectorAll('.rv-photo-thumb').forEach(function (el) { el.remove(); });
+        pickedFiles.forEach(function (file, idx) {
+            var wrap = document.createElement('div');
+            wrap.className = 'rv-photo-thumb';
+            var img = document.createElement('img');
+            img.alt = 'Foto ulasan';
+            var rd = new FileReader();
+            rd.onload = function (e) { img.src = e.target.result; };
+            rd.readAsDataURL(file);
+
+            var del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'rv-photo-del';
+            del.setAttribute('aria-label', 'Hapus foto');
+            del.innerHTML = '&#128465;';
+            del.addEventListener('click', function () {
+                pickedFiles.splice(idx, 1);
+                syncFileInput();
+                renderPhotoThumbs();
+            });
+            wrap.appendChild(img);
+            wrap.appendChild(del);
+            rvGrid.insertBefore(wrap, rvAddBtn);
+        });
+        rvAddBtn.hidden = pickedFiles.length >= 3;
+    }
+
+    document.querySelectorAll('#rv-stars .rv-star').forEach(function (stBtn) {
+        stBtn.addEventListener('click', function () {
+            paintStars(parseInt(stBtn.getAttribute('data-star') || '5', 10));
+        });
+    });
+
+    if (rvComment && rvCounter) {
+        rvComment.addEventListener('input', function () {
+            rvCounter.textContent = rvComment.value.length + '/250';
+        });
+    }
+
+    if (rvFileInp) {
+        rvFileInp.addEventListener('change', function () {
+            var list = Array.prototype.slice.call(rvFileInp.files || []);
+            list.forEach(function (f) {
+                if (pickedFiles.length < 3 && f.size <= 2 * 1024 * 1024) {
+                    pickedFiles.push(f);
+                }
+            });
+            syncFileInput();
+            renderPhotoThumbs();
+        });
+    }
+
+    document.addEventListener('click', function (ev) {
+        var openRv = ev.target.closest('.js-open-review');
+        if (openRv && rvModal) {
+            var items = [];
+            try { items = JSON.parse(openRv.getAttribute('data-items') || '[]'); } catch (e) {}
+            if (!items.length) return;
+
+            if (rvForm) rvForm.reset();
+            if (rvOrderId) rvOrderId.value = openRv.getAttribute('data-order-id') || '';
+            pickedFiles = [];
+            syncFileInput();
+            renderPhotoThumbs();
+            paintStars(5);
+            if (rvCounter) rvCounter.textContent = '0/250';
+            if (rvSubmit) { rvSubmit.disabled = false; rvSubmit.textContent = 'Kirim Ulasan'; }
+
+            selectReviewItem(items[0]);
+            if (rvPicker) {
+                if (items.length > 1) {
+                    rvPicker.hidden = false;
+                    rvPicker.innerHTML = items.map(function (it, i) {
+                        return '<button type="button" class="rv-pick-pill ' + (i === 0 ? 'is-active' : '') + '" data-rv-idx="' + i + '">' +
+                            String(it.name || '').replace(/</g, '&lt;') + '</button>';
+                    }).join('');
+                    rvPicker.querySelectorAll('[data-rv-idx]').forEach(function (pb) {
+                        pb.addEventListener('click', function () {
+                            rvPicker.querySelectorAll('[data-rv-idx]').forEach(function (x) { x.classList.remove('is-active'); });
+                            pb.classList.add('is-active');
+                            selectReviewItem(items[parseInt(pb.getAttribute('data-rv-idx'), 10)]);
+                        });
+                    });
+                } else {
+                    rvPicker.hidden = true;
+                    rvPicker.innerHTML = '';
+                }
+            }
+            rvModal.hidden = false;
+            return;
+        }
+        if (ev.target.closest('[data-close-review]') && rvModal) {
+            rvModal.hidden = true;
+        }
+    });
+
+    if (rvForm && rvSubmit) {
+        rvForm.addEventListener('submit', function () {
+            rvSubmit.disabled = true;
+            rvSubmit.textContent = 'Mengirim Ulasan...';
+        });
+    }
 })();
 </script>
 <?php require BASE_PATH . '/views/layouts/footer.php'; ?>
