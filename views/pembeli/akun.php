@@ -15,42 +15,70 @@ $roleBadge = [
         <a href="<?= BASE_URL ?>/">Beranda</a> / <span>Akun Saya</span>
     </nav>
 
-    <!-- Banner Kartu Profil Utama -->
-    <section class="account-hero">
-        <div class="account-hero__profile">
-            <label for="avatar-file" class="account-avatar" title="Ganti foto profil">
-                <?php if ($avatarUrl !== ''): ?>
-                    <img src="<?= e($avatarUrl) ?>" alt="Foto Profil" id="avatar-preview-img"
-                         onerror="this.style.display='none';document.getElementById('avatar-initial').style.display='flex';">
-                    <span class="account-avatar__initial" id="avatar-initial" style="display:none"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></span>
-                <?php else: ?>
-                    <img src="" alt="Foto Profil" id="avatar-preview-img" style="display:none">
-                    <span class="account-avatar__initial" id="avatar-initial"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></span>
-                <?php endif; ?>
-                <span class="account-avatar__cam" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                </span>
-            </label>
-            <div class="account-hero__meta">
-                <span class="account-role-pill"><?= e($roleBadge) ?></span>
-                <h1><?= e($user['name']) ?></h1>
-                <p><?= e($user['email']) ?><?= !empty($user['phone']) ? ' &bull; ' . e($user['phone']) : '' ?></p>
-            </div>
+    <!-- Banner Kartu Profil Utama Modern (Cover Motif Nusantara + Kartu Putih Bersih) -->
+    <section class="card account-hero-v2">
+        <div class="account-hero-v2__cover" aria-hidden="true">
+            <svg class="account-hero-v2__pattern" viewBox="0 0 800 120" preserveAspectRatio="none">
+                <defs>
+                    <pattern id="srKawung" width="44" height="44" patternUnits="userSpaceOnUse">
+                        <circle cx="22" cy="10" r="7" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1.3"/>
+                        <circle cx="22" cy="34" r="7" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1.3"/>
+                        <circle cx="10" cy="22" r="7" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1.3"/>
+                        <circle cx="34" cy="22" r="7" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="1.3"/>
+                        <circle cx="22" cy="22" r="2.2" fill="#F7DC88" fill-opacity=".35"/>
+                    </pattern>
+                </defs>
+                <rect width="800" height="120" fill="url(#srKawung)"/>
+                <circle cx="710" cy="18" r="95" fill="#F7DC88" fill-opacity=".14"/>
+                <circle cx="620" cy="115" r="70" fill="#FFFFFF" fill-opacity=".08"/>
+            </svg>
+            <span class="account-hero-v2__watermark">SIRakyat Member</span>
         </div>
 
-        <div class="account-stats">
-            <a href="<?= BASE_URL ?>/pembeli/riwayat" class="account-stat">
-                <b><?= (int) $orderCount ?></b>
-                <span>Transaksi</span>
-            </a>
-            <a href="<?= BASE_URL ?>/pembeli/favorit" class="account-stat">
-                <b><?= (int) $wishCount ?></b>
-                <span>Favorit</span>
-            </a>
-            <a href="<?= BASE_URL ?>/pembeli/keranjang" class="account-stat">
-                <b><?= (int) $cartCount ?></b>
-                <span>Keranjang</span>
-            </a>
+        <div class="account-hero-v2__body">
+            <div class="account-hero-v2__profile">
+                <label for="avatar-file" class="account-avatar account-avatar--v2" title="Ganti foto profil">
+                    <?php if ($avatarUrl !== ''): ?>
+                        <img src="<?= e($avatarUrl) ?>" alt="Foto Profil" id="avatar-preview-img"
+                             onerror="this.style.display='none';document.getElementById('avatar-initial').style.display='flex';">
+                        <span class="account-avatar__initial" id="avatar-initial" style="display:none"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></span>
+                    <?php else: ?>
+                        <img src="" alt="Foto Profil" id="avatar-preview-img" style="display:none">
+                        <span class="account-avatar__initial" id="avatar-initial"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></span>
+                    <?php endif; ?>
+                    <span class="account-avatar__cam" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    </span>
+                </label>
+                <div class="account-hero-v2__meta">
+                    <div class="account-hero-v2__title-row">
+                        <h1><?= e($user['name']) ?></h1>
+                        <span class="account-role-chip"><?= e($roleBadge) ?></span>
+                    </div>
+                    <p><?= e($user['email']) ?><?= !empty($user['phone']) ? ' &bull; ' . e($user['phone']) : '' ?></p>
+                </div>
+            </div>
+
+            <div class="account-stats-v2">
+                <a href="<?= BASE_URL ?>/pembeli/riwayat" class="account-stat-v2">
+                    <span class="account-stat-v2__ic">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    </span>
+                    <div><b><?= (int) $orderCount ?></b><span>Transaksi</span></div>
+                </a>
+                <a href="<?= BASE_URL ?>/pembeli/favorit" class="account-stat-v2">
+                    <span class="account-stat-v2__ic">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    </span>
+                    <div><b><?= (int) $wishCount ?></b><span>Favorit</span></div>
+                </a>
+                <a href="<?= BASE_URL ?>/pembeli/keranjang" class="account-stat-v2">
+                    <span class="account-stat-v2__ic">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+                    </span>
+                    <div><b><?= (int) $cartCount ?></b><span>Keranjang</span></div>
+                </a>
+            </div>
         </div>
     </section>
 
@@ -119,7 +147,7 @@ $roleBadge = [
                         </div>
                         <div class="field">
                             <label for="acc-email">Email Akun</label>
-                            <input type="email" id="acc-email" value="<?= e($user['email']) ?>" disabled>
+                            <input type="email" id="acc-email" name="email" value="<?= e($user['email']) ?>" required>
                         </div>
                     </div>
 
