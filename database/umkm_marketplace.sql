@@ -845,3 +845,58 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+
+-- ============================================================================
+-- MODUL PANEL ADMIN & MARKETING (Ads/Iklan, Banner, Voucher, Promo, Flash Sale)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS ads (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    ad_type ENUM('product','store','banner') NOT NULL DEFAULT 'product',
+    product_id INT UNSIGNED NULL,
+    store_id INT UNSIGNED NULL,
+    image LONGTEXT NULL,
+    link_url VARCHAR(255) NULL,
+    position ENUM('homepage','sidebar','banner') NOT NULL DEFAULT 'homepage',
+    cost DECIMAL(12,2) NOT NULL DEFAULT 0,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    impressions INT NOT NULL DEFAULT 0,
+    clicks INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_ads_active (is_active, position)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS campaigns (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(180) NOT NULL,
+    promo_type ENUM('marketplace','product','category','free_shipping','store') NOT NULL DEFAULT 'marketplace',
+    target_id INT UNSIGNED NULL,
+    discount_label VARCHAR(80) NOT NULL DEFAULT 'Diskon Spesial',
+    discount_percent INT NOT NULL DEFAULT 0,
+    min_purchase DECIMAL(12,2) NOT NULL DEFAULT 0,
+    banner_image LONGTEXT NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    usage_count INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS flash_sales (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    product_id INT UNSIGNED NOT NULL,
+    normal_price DECIMAL(12,2) NOT NULL DEFAULT 0,
+    sale_price DECIMAL(12,2) NOT NULL DEFAULT 0,
+    flash_stock INT NOT NULL DEFAULT 10,
+    sold_count INT NOT NULL DEFAULT 0,
+    start_at DATETIME NOT NULL,
+    end_at DATETIME NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_fs_active (is_active, start_at, end_at),
+    CONSTRAINT fk_fs_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

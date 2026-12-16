@@ -239,13 +239,14 @@ class PembeliController extends Controller
         foreach ($items as $it) {
             $subtotal += (float) $it['price'] * (int) $it['quantity'];
         }
-        $res = $this->model('PesananModel')->validatePromo($code, $subtotal);
+        $res = $this->model('PesananModel')->validatePromo($code, $subtotal, (int) Session::userId(), (float) ($_POST['shipping_cost'] ?? 0));
         echo json_encode([
-            'ok'       => $res['ok'],
-            'message'  => $res['message'],
-            'discount' => $res['discount'] ?? 0,
-            'code'     => $res['promo']['code'] ?? '',
-            'percent'  => $res['promo']['discount_percent'] ?? 0,
+            'ok'            => $res['ok'],
+            'message'       => $res['message'],
+            'discount'      => $res['discount'] ?? 0,
+            'discount_type' => $res['discount_type'] ?? 'percent',
+            'code'          => $res['promo']['code'] ?? '',
+            'percent'       => $res['promo']['discount_percent'] ?? 0,
         ]);
     }
 
@@ -295,12 +296,19 @@ class PembeliController extends Controller
             $subtotal += (float) $it['price'] * (int) $it['quantity'];
         }
 
-        // Validasi voucher promo jika diisi
+        $courierCosts = [
+            'Reguler UMKM'   => 0.0,
+            'Hemat UMKM'     => 5000.0,
+            'Kilat Next Day' => 15000.0,
+        ];
+        $shippingCost = $courierCosts[$courier] ?? 0.0;
+
+        // Validasi voucher promo jika diisi (mendukung persen, nominal Rp, gratis ongkir, kuota, pengguna baru)
         $pesananModel = $this->model('PesananModel');
         $promoId = null;
         $discountAmount = 0.0;
         if ($promoCode !== '') {
-            $check = $pesananModel->validatePromo($promoCode, $subtotal);
+            $check = $pesananModel->validatePromo($promoCode, $subtotal, $uid, $shippingCost);
             if ($check['ok']) {
                 $promoId = (int) $check['promo']['id'];
                 $discountAmount = (float) $check['discount'];
@@ -310,12 +318,6 @@ class PembeliController extends Controller
             }
         }
 
-        $courierCosts = [
-            'Reguler UMKM'   => 0.0,
-            'Hemat UMKM'     => 5000.0,
-            'Kilat Next Day' => 15000.0,
-        ];
-        $shippingCost = $courierCosts[$courier] ?? 0.0;
         $totalAmount  = max(0.0, $subtotal - $discountAmount + $shippingCost);
 
         $order = $pesananModel->createOrder(
