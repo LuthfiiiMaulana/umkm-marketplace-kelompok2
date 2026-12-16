@@ -43,8 +43,9 @@ $soldShort = $soldNum >= 1000 ? number_format($soldNum / 1000, 1, ',', '') . 'rb
             </div>
 
             <div class="tk-store-row">
-                <?php if (!empty($p['store_logo'])): ?>
-                    <img src="<?= BASE_URL ?>/public/img/toko/<?= rawurlencode($p['store_logo']) ?>"
+                <?php $sLogoUrl = store_logo_url($p['store_logo'] ?? null); ?>
+                <?php if ($sLogoUrl !== ''): ?>
+                    <img src="<?= e($sLogoUrl) ?>"
                          alt="" class="tk-store-logo" loading="lazy"
                          onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
                     <span class="tk-verified-badge" style="display:none" aria-hidden="true">&#10003;</span>
