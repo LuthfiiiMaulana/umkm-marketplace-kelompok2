@@ -2,9 +2,10 @@
 require BASE_PATH . '/views/layouts/header.php';
 $csrf = Session::csrfToken();
 $content = product_content($product);
-$reviewList = product_showcase_reviews($product, $reviews ?? []);
+$reviewList = $reviews ?? [];
+$storeLogoSrc = store_logo_url($product['store_logo'] ?? null);
 
-// Hitung statistik distribusi bintang 5..1 & filter count
+// Hitung statistik distribusi bintang 5..1 dari ulasan nyata di database
 $totalReviews = count($reviewList);
 $counts = [5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0];
 $sumRating = 0;
@@ -17,7 +18,7 @@ foreach ($reviewList as $rv) {
     if (!empty($rv['verified'])) $verifiedCount++;
     if (!empty($rv['photos'])) $photoCount++;
 }
-$avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
+$avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 0;
 ?>
 <main class="container page">
     <nav class="breadcrumb">
@@ -37,7 +38,7 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
             <div class="detail__price"><?= rupiah($product['price']) ?></div>
 
             <div class="detail__stats">
-                <span class="detail__rating">&#9733; <?= number_format($avgRating, 1) ?></span>
+                <span class="detail__rating">&#9733; <?= $totalReviews > 0 ? number_format($avgRating, 1) : 'Baru' ?></span>
                 <span class="sep">&bull;</span>
                 <span><?= $totalReviews ?> ulasan</span>
                 <span class="sep">&bull;</span>
@@ -48,8 +49,8 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
 
             <div class="store-box">
                 <div class="store-box__avatar">
-                    <?php if (!empty($product['store_logo'])): ?>
-                        <img src="<?= BASE_URL ?>/public/img/toko/<?= rawurlencode($product['store_logo']) ?>"
+                    <?php if ($storeLogoSrc !== ''): ?>
+                        <img src="<?= e($storeLogoSrc) ?>"
                              alt="<?= e($product['store_name']) ?>"
                              onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                         <span style="display:none"><?= e(strtoupper(substr($product['store_name'], 0, 1))) ?></span>
@@ -61,7 +62,8 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
                     <div class="store-box__name">
                         <?= e($product['store_name']) ?>
                         <span class="verified-chip">
-                            <img src="https://img.icons8.com/fluency/48/verified-badge.png" alt="" width="14" height="14"> Terverifikasi
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 2.2 3.2-.4.9 3.1 2.8 1.6-.9 3.1.9 3.1-2.8 1.6-.9 3.1-3.2-.4L12 22l-2.4-2.2-3.2.4-.9-3.1-2.8-1.6.9-3.1-.9-3.1 2.8-1.6.9-3.1 3.2.4L12 2zm-1.2 13.2l5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3z"/></svg>
+                            Terverifikasi
                         </span>
                     </div>
                     <div class="store-box__city">Kota asal UMKM: <b><?= e($product['city']) ?></b></div>
@@ -92,7 +94,9 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
             </div>
 
             <div class="guarantee-box">
-                <img src="https://img.icons8.com/fluency/48/verified-badge.png" alt="" width="22" height="22" class="guarantee-box__img">
+                <span class="guarantee-box__svg" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1 14.5l-3.5-3.5 1.41-1.41L11 13.67l4.59-4.59L17 10.5 11 16.5z"/></svg>
+                </span>
                 <p><?= e($content['guarantee']) ?></p>
             </div>
         </div>
@@ -103,7 +107,7 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
         <div class="detail-rich__col">
             <h2 class="section-label">DESKRIPSI PRODUK UMKM</h2>
             <?php foreach ($content['paragraphs'] as $para): ?>
-                <p class="detail__desc"><?= e($para) ?></p>
+                <p class="detail__desc"><?= nl2br(e($para)) ?></p>
             <?php endforeach; ?>
 
             <h3 class="detail-subhead">Saran Penyimpanan &amp; Perawatan</h3>
@@ -166,7 +170,8 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
             <button type="button" class="rr-pill" data-rr-filter="lowest">Rating Terendah</button>
         </div>
 
-        <!-- Daftar Kartu Ulasan + Galeri Foto -->
+        <!-- Daftar Kartu Ulasan Nyata Pembeli -->
+        <?php if ($reviewList): ?>
         <div class="rr-list" id="rr-list">
             <?php foreach ($reviewList as $idx => $r):
                 $rt = max(1, min(5, (int) ($r['rating'] ?? 5)));
@@ -196,11 +201,19 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
                             </div>
                         </div>
                         <span class="rr-badge <?= $isVerified ? 'is-verified' : 'is-unverified' ?>">
-                            <?= $isVerified ? 'Verified' : 'Not Verified' ?>
+                            <?= $isVerified ? 'Pembelian Terverifikasi' : 'Pembeli' ?>
                         </span>
                     </div>
 
-                    <p class="rr-comment"><?= e($r['comment']) ?></p>
+                    <?php if (!empty($r['tags'])): ?>
+                        <div class="rr-tags">
+                            <?php foreach ($r['tags'] as $tg): ?>
+                                <span class="rr-tag-chip"><?= e($tg) ?></span>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <p class="rr-comment"><?= nl2br(e($r['comment'])) ?></p>
 
                     <?php if ($hasPhotos): ?>
                         <div class="rr-photos">
@@ -210,6 +223,18 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
                                          onerror="this.parentElement.style.display='none';">
                                 </button>
                             <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($r['seller_reply'])): ?>
+                        <div class="rr-seller-reply">
+                            <div class="rr-seller-reply__head">
+                                <b>Balasan Penjual &middot; <?= e($product['store_name']) ?></b>
+                                <?php if (!empty($r['seller_reply_at'])): ?>
+                                    <span><?= e($r['seller_reply_at']) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <p><?= nl2br(e($r['seller_reply'])) ?></p>
                         </div>
                     <?php endif; ?>
 
@@ -225,6 +250,11 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 4.9;
             <?php endforeach; ?>
         </div>
         <p class="empty" id="rr-empty" hidden>Belum ada ulasan yang cocok dengan filter ini.</p>
+        <?php else: ?>
+            <div class="rr-empty-real">
+                <p>Belum ada ulasan untuk produk ini. Selesaikan pesanan Anda untuk menjadi pembeli pertama yang memberikan ulasan.</p>
+            </div>
+        <?php endif; ?>
     </section>
 
     <?php if ($related): ?>
