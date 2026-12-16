@@ -4401,3 +4401,564 @@ button, input, select { font-family: inherit; }
     .sh-order-total { align-self: flex-end; }
     .sh-btn { height: 34px; padding: 0 14px; font-size: 12.5px; }
 }
+
+/* ==========================================================
+   Ikon Flat Modern Shopee, Modal Beri Ulasan Ruparupa & Fix Edge/Chrome
+   ========================================================== */
+/* Kotak Ikon Flat Bersih Gaya Shopee */
+.tk-shortcut__tile {
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    background: #FFFFFF;
+    border: 1px solid #ECEEEF;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.tk-shortcut__tile svg { width: 28px; height: 28px; display: block; }
+.tk-shortcut__tile--photo img { width: 100%; height: 100%; object-fit: cover; }
+.tk-shortcut:hover .tk-shortcut__tile {
+    border-color: var(--primary);
+    box-shadow: 0 6px 14px rgba(200, 30, 43, .14);
+}
+
+.ppob-flat-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
+.ppob-flat-ic svg { width: 18px; height: 18px; display: block; }
+.verified-chip { display: inline-flex; align-items: center; gap: 4px; color: #0F8A5F; }
+.guarantee-box__svg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #0F8A5F;
+    flex-shrink: 0;
+}
+
+/* Badge Sudah Diulas + Tag & Empty State Ulasan Nyata */
+.sh-reviewed-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    background: #E9F8F1;
+    color: #15803D;
+    font-size: 12.8px;
+    font-weight: 800;
+}
+.rr-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rr-tag-chip {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--primary);
+    background: #FFF2F3;
+    border: 1px solid #F4CDD1;
+    padding: 2px 9px;
+    border-radius: 999px;
+}
+.rr-empty-real {
+    text-align: center;
+    padding: 28px 16px;
+    border-radius: 12px;
+    background: #FAFBFD;
+    border: 1px dashed #DCDFE8;
+    font-size: 13.8px;
+    color: var(--muted);
+}
+
+/* Modal / Bottom Sheet "Ulasan Produk" Persis Referensi Ruparupa */
+.rv-dialog {
+    max-width: 470px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+}
+.rv-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 16px 20px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #EFEFEF;
+}
+.rv-dialog__head h3 { font-size: 16.5px; font-weight: 800; color: var(--text); }
+.rv-dialog__close {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 0;
+    background: #555E6D;
+    color: #FFFFFF;
+    font-size: 19px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.rv-dialog__body {
+    padding: 18px 20px 22px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    background: #FFFFFF;
+}
+.rv-item-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+.rv-pick-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid #DCDCDC;
+    background: #FAFBFD;
+    font-size: 12px;
+    font-weight: 700;
+    color: #4B5563;
+    cursor: pointer;
+}
+.rv-pick-pill.is-active { border-color: var(--primary); background: #FFF1F2; color: var(--primary); }
+
+.rv-prod-row { display: flex; align-items: center; gap: 13px; }
+.rv-prod-img {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid #EAECEF;
+    flex-shrink: 0;
+}
+.rv-prod-info { flex: 1; min-width: 0; }
+.rv-prod-info b {
+    display: block;
+    font-size: 13.8px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.35;
+    margin-bottom: 4px;
+}
+.rv-stars { display: flex; align-items: center; gap: 3px; }
+.rv-star {
+    border: 0;
+    background: transparent;
+    padding: 0 2px;
+    font-size: 26px;
+    line-height: 1;
+    color: #D8DCE4;
+    cursor: pointer;
+    transition: transform .12s ease, color .12s ease;
+}
+.rv-star:hover { transform: scale(1.14); }
+.rv-star.is-on { color: #F5B400; }
+.rv-star-label { margin-left: 8px; font-size: 12px; font-weight: 700; color: #6B7280; }
+
+.rv-group { display: flex; flex-direction: column; gap: 7px; }
+.rv-label-row { display: flex; justify-content: space-between; align-items: center; }
+.rv-label { font-size: 13.2px; font-weight: 700; color: #374151; }
+.rv-counter { font-size: 11.8px; color: #9CA3AF; font-weight: 600; }
+
+.rv-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.rv-tag { cursor: pointer; display: inline-flex; position: relative; }
+.rv-tag input { position: absolute; opacity: 0; pointer-events: none; }
+.rv-tag span {
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1.5px solid #D5DAE2;
+    background: #FFFFFF;
+    color: #374151;
+    font-size: 12.2px;
+    font-weight: 600;
+    transition: all .15s ease;
+}
+.rv-tag input:checked + span {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.rv-group textarea {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1.5px solid #D8DCE6;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+    transition: border-color .16s;
+}
+.rv-group textarea:focus { border-color: var(--primary); }
+
+.rv-photo-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+.rv-photo-thumb {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #E5E7EB;
+    background: #F5F5F5;
+}
+.rv-photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.rv-photo-del {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 24px;
+    border: 0;
+    background: rgba(15, 23, 42, .62);
+    color: #FFFFFF;
+    font-size: 12px;
+    cursor: pointer;
+}
+.rv-photo-add {
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    border: 1.5px dashed #CBD5E1;
+    background: #FAFBFD;
+    color: #6B7280;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+}
+.rv-photo-add:hover { border-color: var(--primary); color: var(--primary); }
+.rv-photo-hint { font-size: 11.5px; color: #8A92A6; line-height: 1.4; }
+
+.rv-anon-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.2px;
+    font-weight: 600;
+    color: #374151;
+    cursor: pointer;
+}
+.rv-anon-check input { width: 18px; height: 18px; accent-color: var(--primary); }
+.rv-submit-btn { width: 100%; }
+
+/* ==========================================================
+   Cross-Browser Stability Fixes (Microsoft Edge, Chrome & High-DPI Windows)
+   ========================================================== */
+.tk-shortcuts__row,
+.tk-tabs,
+.sh-order-tabs,
+.order-filter-tabs,
+.ppob-tabs {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.ppob-tabs::-webkit-scrollbar { display: none; }
+.ppob-tab { white-space: nowrap; flex-shrink: 0; line-height: 1.2; }
+
+/* Cegah teks panjang/flex overflow di Edge */
+.product-card__body,
+.detail__info,
+.store-box__meta,
+.co-addr-card__content,
+.co-shop-item__info,
+.sh-order-item__info,
+.nt-order-card__body,
+.nt-feed-item__body {
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+.product-card__name,
+.co-shop-item__name,
+.sh-order-item__name {
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+/* Penyesuaian skala DPI Windows 125%-150% di Edge (1000px-1180px) */
+@media (max-width: 1150px) {
+    .container { padding: 0 18px; }
+    .ppob-form__row { flex-wrap: wrap; }
+    .ppob-field--btn { width: 100%; }
+    .ppob-field--btn .btn { width: 100%; }
+}
+
+@media (max-width: 768px) {
+    .tk-shortcut__tile { width: 48px; height: 48px; border-radius: 13px; }
+    .tk-shortcut__tile svg { width: 24px; height: 24px; }
+    .rv-modal { align-items: flex-end; padding: 0; }
+    .rv-dialog { max-width: 100%; border-radius: 18px 18px 0 0; }
+}
+
+/* Pastikan seluruh 15 shortcut kategori bisa digeser mulus sampai Olahraga + styling Balasan Penjual */
+.tk-shortcuts__row { justify-content: flex-start; gap: 12px; }
+.tk-shortcut { flex: 0 0 80px; }
+.detail__desc { white-space: pre-line; }
+
+.rr-seller-reply {
+    margin-top: 4px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: #F8F9FB;
+    border-left: 3px solid var(--primary);
+    font-size: 13px;
+    color: #374151;
+}
+.rr-seller-reply__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-size: 12px;
+}
+.rr-seller-reply__head b { color: var(--primary); font-weight: 800; }
+.rr-seller-reply__head span { color: var(--muted); font-size: 11.5px; }
+
+/* Foto Kategori Bersih Full-Bleed di Halaman Favorit */
+.rw-cat-pill-card__icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #F7F8FA;
+    border: 1px solid #ECEEEF;
+}
+.rw-cat-pill-card__icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Desain Ulang Banner Profil Pembeli (Cover Motif Kawung Nusantara + Kartu Putih Elegan) */
+.account-hero-v2 {
+    overflow: hidden;
+    border: 1px solid #EAECEF;
+}
+.account-hero-v2__cover {
+    position: relative;
+    height: 76px;
+    background: linear-gradient(120deg, #B51824 0%, #C81E2B 55%, #8F111C 100%);
+    overflow: hidden;
+}
+.account-hero-v2__pattern {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.account-hero-v2__watermark {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .78);
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .24);
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+.account-hero-v2__body {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 0 24px 20px;
+    background: #FFFFFF;
+}
+.account-hero-v2__profile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-top: 10px;
+    position: relative;
+    z-index: 2;
+}
+.account-avatar--v2 {
+    width: 82px;
+    height: 82px;
+    margin-top: -38px;
+    border: 4px solid #FFFFFF;
+    background: linear-gradient(135deg, #C81E2B, #9E1420);
+    color: #FFFFFF;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, .16);
+}
+.account-hero-v2__meta { padding-bottom: 2px; }
+.account-hero-v2__title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.account-hero-v2__meta h1 { font-size: 21px; font-weight: 800; color: var(--text); line-height: 1.2; }
+.account-role-chip {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary);
+    background: #FFF1F2;
+    border: 1px solid #F4C8CD;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.account-hero-v2__meta p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+.account-stats-v2 {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 14px;
+}
+.account-stat-v2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 15px;
+    border-radius: 12px;
+    background: #FAFBFD;
+    border: 1px solid #EAECEF;
+    transition: border-color .16s, transform .15s, background .16s;
+}
+.account-stat-v2:hover {
+    border-color: var(--primary);
+    background: #FFF7F8;
+    transform: translateY(-2px);
+}
+.account-stat-v2__ic {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #FFF1F2;
+    color: var(--primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.account-stat-v2 b { display: block; font-size: 17px; font-weight: 800; color: var(--text); line-height: 1.1; }
+.account-stat-v2 span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+@media (max-width: 768px) {
+    .account-hero-v2__cover { height: 56px; }
+    .account-hero-v2__watermark { right: 12px; font-size: 9.5px; padding: 3px 9px; }
+    .account-hero-v2__body { padding: 0 14px 16px; gap: 12px; }
+    .account-hero-v2__profile { padding-top: 12px; gap: 12px; align-items: flex-start; }
+    .account-avatar--v2 { width: 66px; height: 66px; margin-top: -28px; }
+    .account-hero-v2__meta { padding-top: 2px; }
+    .account-hero-v2__meta h1 { font-size: 17px; }
+    .account-stats-v2 { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 4px; }
+    .account-stat-v2 { flex-direction: column; align-items: center; text-align: center; gap: 5px; padding: 9px 6px; }
+
+    /* Grid Produk Mobile Rapat & Lebar Persis Tokopedia / Lazada */
+    .container { padding: 0 10px; }
+    .tk-feed-section,
+    .promo {
+        border-radius: 10px;
+        margin-left: -2px;
+        margin-right: -2px;
+    }
+    .tk-feed-section .tk-grid,
+    .promo .tk-grid {
+        padding: 8px 8px 14px;
+    }
+    .product-grid.tk-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .tk-card {
+        border-radius: 9px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
+    }
+    .tk-card__body { padding: 7px 8px 9px; gap: 3px; }
+    .tk-card .product-card__name { font-size: 12.6px; min-height: 32px; line-height: 1.3; }
+    .tk-card__price { font-size: 15px; margin: 1px 0; }
+    .tk-chips { gap: 3px; }
+    .tk-chip { font-size: 9.5px; padding: 1.5px 5px; }
+    .tk-bonus-pill { font-size: 9.8px; padding: 2px 5px; }
+    .tk-rating-row { font-size: 10.8px; }
+    .tk-store-row { font-size: 10.8px; }
+}
+
+/* Link Lupa Password & Kotak Hasil Password Random */
+.auth-field-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.auth-field-row label { margin-bottom: 0; }
+.auth-forgot-link {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--primary);
+}
+.auth-forgot-link:hover { text-decoration: underline; }
+
+.reset-result-box {
+    background: #F0FDF4;
+    border: 1.5px solid #86EFAC;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.reset-result-box__title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #166534;
+    margin-bottom: 6px;
+}
+.reset-result-box p { font-size: 13px; color: #15803D; line-height: 1.5; margin-bottom: 10px; }
+.reset-pass-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #FFFFFF;
+    border: 1.5px dashed #16A34A;
+    border-radius: 9px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+}
+.reset-pass-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: #111827;
+}
+.reset-copy-btn {
+    border: 1px solid #16A34A;
+    background: #FFFFFF;
+    color: #15803D;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.reset-copy-btn:hover { background: #16A34A; color: #FFFFFF; }
+.reset-tip { font-size: 12px; color: #4B5563; line-height: 1.45; }
