@@ -54,6 +54,16 @@ class TokoModel
                 $this->db->query("ALTER TABLE products ADD COLUMN weight_gram INT NOT NULL DEFAULT 500 AFTER stock");
             }
 
+            // Pastikan kolom stores.logo & products.image bertipe LONGTEXT agar foto unggahan tersimpan portabel di DB
+            $logoCol = $this->db->query("SHOW COLUMNS FROM stores LIKE 'logo'")->fetch_assoc();
+            if ($logoCol && stripos((string) ($logoCol['Type'] ?? ''), 'text') === false) {
+                $this->db->query("ALTER TABLE stores MODIFY COLUMN logo LONGTEXT NULL");
+            }
+            $imgCol = $this->db->query("SHOW COLUMNS FROM products LIKE 'image'")->fetch_assoc();
+            if ($imgCol && stripos((string) ($imgCol['Type'] ?? ''), 'text') === false) {
+                $this->db->query("ALTER TABLE products MODIFY COLUMN image LONGTEXT NULL");
+            }
+
             $this->db->query(
                 "CREATE TABLE IF NOT EXISTS seller_withdrawals (
                     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -68,8 +78,50 @@ class TokoModel
                     CONSTRAINT fk_sw_store FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE CASCADE
                 ) ENGINE=InnoDB"
             );
+
+            // Otomatis migrasikan foto produk & logo toko lokal yang sudah terlanjur tersimpan sebagai nama file
+            // menjadi Data URI di DB agar langsung terbawa saat database dipindah ke laptop lain
+            $this->migrateLocalImagesToDataUri();
         } catch (mysqli_sql_exception $e) {
             // Abaikan bila user DB terbatas
+        }
+    }
+
+    /** Konversi nama file lokal di stores.logo & products.image (yang masih ada di disk) ke Data URI portabel. */
+    private function migrateLocalImagesToDataUri(): void
+    {
+        require_once BASE_PATH . '/views/layouts/helpers.php';
+        try {
+            $resS = $this->db->query("SELECT id, logo FROM stores WHERE logo IS NOT NULL AND logo <> '' AND logo NOT LIKE 'http%' AND logo NOT LIKE 'data:image/%'");
+            while ($resS && ($row = $resS->fetch_assoc())) {
+                $path = BASE_PATH . '/public/img/toko/' . basename((string) $row['logo']);
+                if (is_file($path)) {
+                    $uri = compress_image_to_data_uri($path, $path, 320, 82);
+                    if ($uri) {
+                        $st = $this->db->prepare('UPDATE stores SET logo = ? WHERE id = ?');
+                        $id = (int) $row['id'];
+                        $st->bind_param('si', $uri, $id);
+                        $st->execute();
+                        $st->close();
+                    }
+                }
+            }
+            $resP = $this->db->query("SELECT id, image FROM products WHERE image IS NOT NULL AND image <> '' AND image NOT LIKE 'http%' AND image NOT LIKE 'data:image/%'");
+            while ($resP && ($row = $resP->fetch_assoc())) {
+                $path = BASE_PATH . '/public/img/produk/' . basename((string) $row['image']);
+                if (is_file($path)) {
+                    $uri = compress_image_to_data_uri($path, $path, 720, 82);
+                    if ($uri) {
+                        $st = $this->db->prepare('UPDATE products SET image = ? WHERE id = ?');
+                        $id = (int) $row['id'];
+                        $st->bind_param('si', $uri, $id);
+                        $st->execute();
+                        $st->close();
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            // Abaikan bila tidak ada file lokal
         }
     }
 
@@ -422,6 +474,11 @@ class TokoModel
     public function storeReviews(array $storeIds, int $limit = 20): array
     {
         if (!$storeIds) return [];
+        if (!class_exists('ReviewModel', false)) {
+            require_once BASE_PATH . '/app/models/ReviewModel.php';
+        }
+        new ReviewModel($this->db);
+
         $in = implode(',', array_map('intval', $storeIds));
         try {
             $sql = "SELECT r.*, u.name AS buyer_name, p.name AS product_name, p.slug AS product_slug, p.image AS product_image
@@ -435,5 +492,30 @@ class TokoModel
         } catch (mysqli_sql_exception $e) {
             return [];
         }
+    }
+
+    /** Simpan balasan penjual pada ulasan pembeli milik produk toko ini. */
+    public function replyReview(array $storeIds, int $reviewId, string $reply): bool
+    {
+        if (!$storeIds || $reviewId <= 0 || trim($reply) === '') return false;
+        if (!class_exists('ReviewModel', false)) {
+            require_once BASE_PATH . '/app/models/ReviewModel.php';
+        }
+        new ReviewModel($this->db);
+
+        $in = implode(',', array_map('intval', $storeIds));
+        $chk = $this->db->query(
+            "SELECT r.id FROM reviews r
+             JOIN products p ON p.id = r.product_id
+             WHERE r.id = {$reviewId} AND p.store_id IN ({$in})
+             LIMIT 1"
+        );
+        if (!$chk || $chk->num_rows === 0) return false;
+
+        $stmt = $this->db->prepare('UPDATE reviews SET seller_reply = ?, seller_reply_at = NOW() WHERE id = ?');
+        $stmt->bind_param('si', $reply, $reviewId);
+        $stmt->execute();
+        $stmt->close();
+        return true;
     }
 }

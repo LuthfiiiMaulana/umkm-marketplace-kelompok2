@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
     <title><?= e($title ?? 'Masuk') ?> - SIRakyat Marketplace</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?= BASE_URL ?>/public/css/style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/public/css/style.css?v=<?= @filemtime(BASE_PATH . '/public/css/style.css') ?: 1 ?>">
 </head>
 <body class="auth">
 <div class="auth-split">
@@ -33,7 +33,10 @@
                     <input type="email" id="email" name="email" value="<?= e($old['email'] ?? '') ?>" placeholder="nama@email.com" required>
                 </div>
                 <div class="field">
-                    <label for="password">Password</label>
+                    <div class="auth-field-row">
+                        <label for="password">Password</label>
+                        <a href="<?= BASE_URL ?>/auth/lupaPassword" class="auth-forgot-link">Lupa password?</a>
+                    </div>
                     <input type="password" id="password" name="password" placeholder="Masukkan password" required>
                 </div>
                 <button type="submit" class="btn btn--primary">Masuk</button>

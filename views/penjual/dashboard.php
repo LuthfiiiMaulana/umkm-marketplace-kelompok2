@@ -39,7 +39,7 @@ $catTints = ['#FFF1F2', '#EEF5FF', '#FFF7E6', '#F3ECFF'];
         <div class="sp-kpi__body">
             <span class="sp-kpi__label">Total Penjualan</span>
             <b class="sp-kpi__val"><?= rupiah($stats['revenue']) ?></b>
-            <span class="sp-kpi__trend is-up">&uarr; 12.5%</span>
+            <span class="sp-kpi__trend is-up">Akumulasi omzet toko</span>
         </div>
         <svg class="sp-spark" viewBox="0 0 80 34" fill="none"><path d="M2 30L16 22L28 26L44 12L58 18L78 4" stroke="#C81E2B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </article>
@@ -51,7 +51,7 @@ $catTints = ['#FFF1F2', '#EEF5FF', '#FFF7E6', '#F3ECFF'];
         <div class="sp-kpi__body">
             <span class="sp-kpi__label">Total Pesanan</span>
             <b class="sp-kpi__val"><?= number_format($stats['total_orders'], 0, ',', '.') ?></b>
-            <span class="sp-kpi__trend is-up">&uarr; 8.3%</span>
+            <span class="sp-kpi__trend is-up"><?= (int) $stats['items_sold'] ?> barang terjual</span>
         </div>
         <svg class="sp-spark" viewBox="0 0 80 34" fill="none"><path d="M2 28L18 24L32 16L48 20L64 8L78 11" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </article>
@@ -75,7 +75,7 @@ $catTints = ['#FFF1F2', '#EEF5FF', '#FFF7E6', '#F3ECFF'];
         <div class="sp-kpi__body">
             <span class="sp-kpi__label">Rating Toko</span>
             <b class="sp-kpi__val"><?= number_format($stats['avg_rating'], 1) ?> <small>/ 5.0</small></b>
-            <span class="sp-kpi__trend is-up">&uarr; 0.1 &bull; <?= (int) $stats['total_products'] ?> Produk</span>
+            <span class="sp-kpi__trend is-up"><?= (int) $stats['total_products'] ?> Produk di etalase</span>
         </div>
         <svg class="sp-spark" viewBox="0 0 80 34" fill="none"><path d="M2 28L18 22L34 25L50 13L64 15L78 5" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </article>

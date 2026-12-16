@@ -7,7 +7,7 @@ require_once BASE_PATH . '/views/layouts/helpers.php';
 $activeMenu = $activeMenu ?? 'dashboard';
 $pendingBadge = (int) ($stats['pending_orders'] ?? 0);
 $storeName = $store['store_name'] ?? 'Toko UMKM';
-$storeLogo = !empty($store['logo']) ? BASE_URL . '/public/img/toko/' . rawurlencode($store['logo']) : '';
+$storeLogo = store_logo_url($store['logo'] ?? null);
 $flashSuccess = Session::flash('success');
 $flashError   = Session::flash('error');
 ?>

@@ -485,12 +485,14 @@ class PembeliController extends Controller
                 return ($o['status'] ?? '') === $filter;
             }));
         }
+        $reviewedKeys = $this->model('ReviewModel')->reviewedKeysByUser(Session::userId());
         $this->view('pembeli/riwayat_pesanan', [
             'title'        => 'Pesanan Saya',
             'bodyClass'    => 'orders-page-body',
             'orders'       => $orders,
             'allCount'     => count($allOrders),
             'filterStatus' => $filter,
+            'reviewedKeys' => $reviewedKeys,
         ]);
     }
 
@@ -527,11 +529,16 @@ class PembeliController extends Controller
 
         $uid     = Session::userId();
         $name    = trim($_POST['name'] ?? '');
+        $email   = trim($_POST['email'] ?? '');
         $phone   = trim($_POST['phone'] ?? '');
         $address = trim($_POST['address'] ?? '');
 
         if ($name === '') {
             Session::flash('error', 'Nama lengkap tidak boleh kosong.');
+            $this->redirect('pembeli/akun');
+        }
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Session::flash('error', 'Format alamat email tidak valid.');
             $this->redirect('pembeli/akun');
         }
         if ($phone !== '' && !preg_match('/^[0-9+\-\s]{8,20}$/', $phone)) {
@@ -540,8 +547,13 @@ class PembeliController extends Controller
         }
 
         $userModel = $this->model('UserModel');
-        $userModel->updateProfile($uid, $name, $phone !== '' ? $phone : null, $address !== '' ? $address : null);
-        Session::refreshUser(['name' => $name]);
+        if ($userModel->emailExistsExcept($email, $uid)) {
+            Session::flash('error', 'Email tersebut sudah digunakan oleh akun lain.');
+            $this->redirect('pembeli/akun');
+        }
+
+        $userModel->updateProfile($uid, $name, $phone !== '' ? $phone : null, $address !== '' ? $address : null, $email);
+        Session::refreshUser(['name' => $name, 'email' => $email]);
 
         // Upload foto profil jika dipilih
         if (!empty($_FILES['avatar']['name']) && $_FILES['avatar']['error'] === UPLOAD_ERR_OK) {
@@ -604,6 +616,76 @@ class PembeliController extends Controller
         $this->log(Session::userId(), 'change_password', 'Mengganti password akun.');
         Session::flash('success', 'Password berhasil diganti.');
         $this->redirect('pembeli/akun');
+    }
+
+    /** POST /pembeli/kirimUlasan - Simpan ulasan nyata dari pesanan berstatus Selesai (maks. 3 foto) */
+    public function kirimUlasan(): void
+    {
+        $this->guardPostRole();
+        $uid       = Session::userId();
+        $orderId   = (int) ($_POST['order_id'] ?? 0);
+        $productId = (int) ($_POST['product_id'] ?? 0);
+        $rating    = max(1, min(5, (int) ($_POST['rating'] ?? 5)));
+        $comment   = trim((string) ($_POST['comment'] ?? ''));
+        $isAnon    = !empty($_POST['is_anonymous']);
+
+        $tagsArr = $_POST['tags'] ?? [];
+        $cleanTags = [];
+        if (is_array($tagsArr)) {
+            foreach ($tagsArr as $tg) {
+                $t = trim((string) $tg);
+                if ($t !== '') $cleanTags[] = mb_substr($t, 0, 50);
+            }
+        }
+        $tagsStr = implode('|', array_slice($cleanTags, 0, 5));
+
+        if ($orderId <= 0 || $productId <= 0) {
+            Session::flash('error', 'Data pesanan atau produk tidak valid.');
+            $this->redirect('pembeli/riwayat?status=completed');
+        }
+        if ($comment === '') {
+            Session::flash('error', 'Mohon tulis pengalaman Anda pada kolom ulasan.');
+            $this->redirect('pembeli/riwayat?status=completed');
+        }
+        if (mb_strlen($comment) > 500) {
+            $comment = mb_substr($comment, 0, 500);
+        }
+
+        $reviewModel = $this->model('ReviewModel');
+        if (!$reviewModel->canReviewOrderProduct($uid, $orderId, $productId)) {
+            Session::flash('error', 'Produk pada pesanan ini sudah pernah Anda ulas atau pesanan belum selesai.');
+            $this->redirect('pembeli/riwayat?status=completed');
+        }
+
+        // Proses maksimal 3 foto ulasan menjadi Data URI terkompresi agar portabel di database
+        require_once BASE_PATH . '/views/layouts/helpers.php';
+        $photos = [];
+        if (!empty($_FILES['review_photos']['name']) && is_array($_FILES['review_photos']['name'])) {
+            $count = min(3, count($_FILES['review_photos']['name']));
+            for ($i = 0; $i < $count; $i++) {
+                if (($_FILES['review_photos']['error'][$i] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+                    continue;
+                }
+                $size = (int) ($_FILES['review_photos']['size'][$i] ?? 0);
+                if ($size <= 0 || $size > 2 * 1024 * 1024) {
+                    continue;
+                }
+                $tmp = $_FILES['review_photos']['tmp_name'][$i] ?? '';
+                $origName = $_FILES['review_photos']['name'][$i] ?? '';
+                $dataUri = compress_image_to_data_uri($tmp, $origName, 640, 78);
+                if ($dataUri !== null) {
+                    $photos[] = $dataUri;
+                }
+            }
+        }
+
+        if ($reviewModel->addOrderReview($productId, $uid, $orderId, $rating, $comment, $tagsStr, $photos, $isAnon)) {
+            $this->log($uid, 'submit_review', "Memberikan ulasan bintang {$rating} untuk produk #{$productId} pada pesanan #{$orderId}.");
+            Session::flash('success', 'Terima kasih! Ulasan Anda berhasil disimpan dan kini tampil di halaman produk.');
+        } else {
+            Session::flash('error', 'Gagal menyimpan ulasan. Silakan coba lagi.');
+        }
+        $this->redirect('pembeli/riwayat?status=completed');
     }
 
     /** POST /pembeli/ulasan */

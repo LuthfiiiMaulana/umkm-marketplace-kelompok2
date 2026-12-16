@@ -432,6 +432,30 @@ class PenjualController extends Controller
         ]);
     }
 
+    /** POST /penjual/balasUlasan - Simpan balasan penjual pada ulasan pembeli */
+    public function balasUlasan(): void
+    {
+        $ctx = $this->guardSellerPost();
+        $reviewId = (int) ($_POST['review_id'] ?? 0);
+        $reply    = trim((string) ($_POST['seller_reply'] ?? ''));
+
+        if ($reviewId <= 0 || $reply === '') {
+            Session::flash('error', 'Balasan ulasan tidak boleh kosong.');
+            $this->redirect('penjual/ulasan');
+        }
+        if (mb_strlen($reply) > 500) {
+            $reply = mb_substr($reply, 0, 500);
+        }
+
+        if ($ctx['tokoModel']->replyReview($ctx['store_ids'], $reviewId, $reply)) {
+            $this->log(Session::userId(), 'reply_review', "Membalas ulasan pembeli #{$reviewId}.");
+            Session::flash('success', 'Balasan Anda berhasil disimpan dan tampil di halaman produk.');
+        } else {
+            Session::flash('error', 'Gagal menyimpan balasan ulasan.');
+        }
+        $this->redirect('penjual/ulasan');
+    }
+
     private function guardSellerPost(): array
     {
         if (!$this->isPost()) $this->redirect('penjual');
@@ -443,7 +467,7 @@ class PenjualController extends Controller
         return $ctx;
     }
 
-    /** Helper upload gambar aman (jpg/jpeg/png/webp maks 3 MB). */
+    /** Helper upload gambar aman: foto produk & logo toko dikompresi ke Data URI agar ikut tersimpan di SQL. */
     private function uploadImage(string $field, string $folder, string $prefix): ?string
     {
         if (empty($_FILES[$field]['name']) || $_FILES[$field]['error'] !== UPLOAD_ERR_OK) {
@@ -456,6 +480,18 @@ class PenjualController extends Controller
         if ($_FILES[$field]['size'] > 3 * 1024 * 1024) {
             return null;
         }
+
+        // Untuk foto produk & logo toko, simpan langsung sebagai Data URI terkompresi di database
+        // agar saat database di-export & di-import di laptop lain, gambar tetap tampil 100% aman
+        if (in_array($folder, ['produk', 'toko'], true)) {
+            require_once BASE_PATH . '/views/layouts/helpers.php';
+            $maxDim = $folder === 'toko' ? 320 : 720;
+            $dataUri = compress_image_to_data_uri($_FILES[$field]['tmp_name'], $_FILES[$field]['name'], $maxDim, 82);
+            if ($dataUri !== null) {
+                return $dataUri;
+            }
+        }
+
         $dir = BASE_PATH . '/public/img/' . $folder;
         if (!is_dir($dir)) {
             mkdir($dir, 0775, true);

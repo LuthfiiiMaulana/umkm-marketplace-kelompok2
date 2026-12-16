@@ -112,18 +112,112 @@ if (!function_exists('product_fallback_image')) {
     }
 }
 
+/** Kompres & ubah file upload gambar menjadi Data URI (data:image/...) agar portabel saat DB dipindah. */
+if (!function_exists('compress_image_to_data_uri')) {
+    function compress_image_to_data_uri(string $tmpPath, string $origName, int $maxDim = 720, int $quality = 80): ?string
+    {
+        if ($tmpPath === '' || !is_file($tmpPath)) return null;
+        $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) return null;
+
+        // Coba kompresi dengan PHP GD agar ukuran di DB ringan (~20-60 KB)
+        if (function_exists('imagecreatetruecolor') && function_exists('getimagesize')) {
+            $info = @getimagesize($tmpPath);
+            if ($info && !empty($info[0]) && !empty($info[1])) {
+                $src = null;
+                switch ($info[2]) {
+                    case IMAGETYPE_JPEG: $src = @imagecreatefromjpeg($tmpPath); break;
+                    case IMAGETYPE_PNG:  $src = @imagecreatefrompng($tmpPath); break;
+                    case IMAGETYPE_WEBP: if (function_exists('imagecreatefromwebp')) $src = @imagecreatefromwebp($tmpPath); break;
+                }
+                if ($src) {
+                    $w = (int) $info[0];
+                    $h = (int) $info[1];
+                    $scale = min(1.0, $maxDim / max($w, $h));
+                    $nw = max(1, (int) round($w * $scale));
+                    $nh = max(1, (int) round($h * $scale));
+                    $dst = imagecreatetruecolor($nw, $nh);
+                    $white = imagecolorallocate($dst, 255, 255, 255);
+                    imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
+                    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                    ob_start();
+                    imagejpeg($dst, null, $quality);
+                    $bin = ob_get_clean();
+                    imagedestroy($src);
+                    imagedestroy($dst);
+                    if ($bin !== false && $bin !== '') {
+                        return 'data:image/jpeg;base64,' . base64_encode($bin);
+                    }
+                }
+            }
+        }
+
+        // Fallback tanpa GD
+        $raw = @file_get_contents($tmpPath);
+        if ($raw === false || $raw === '') return null;
+        $mime = $ext === 'png' ? 'image/png' : ($ext === 'webp' ? 'image/webp' : 'image/jpeg');
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
+    }
+}
+
+/** URL / Data URI logo toko penjual yang aman lintas perangkat. */
+if (!function_exists('store_logo_url')) {
+    function store_logo_url(?string $logo): string
+    {
+        $v = trim((string) $logo);
+        if ($v === '') return '';
+        if (strpos($v, 'data:image/') === 0 || preg_match('#^https?://#', $v)) {
+            return $v;
+        }
+        return BASE_URL . '/public/img/toko/' . rawurlencode($v);
+    }
+}
+
+/** Ikon flat modern bersih gaya Shopee (SVG inline, tanpa stiker 3D/AI). */
+if (!function_exists('service_flat_svg')) {
+    function service_flat_svg(string $key): string
+    {
+        $icons = [
+            'pulsa'    => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="2.2" fill="#00A88F"/><rect x="9" y="5.5" width="6" height="10.5" rx="1" fill="#FFFFFF"/><circle cx="12" cy="18.3" r="1" fill="#FFFFFF"/><path d="M4.5 9.5a4 4 0 0 0 0 5M19.5 9.5a4 4 0 0 1 0 5" stroke="#00A88F" stroke-width="2" stroke-linecap="round"/></svg>',
+            'pln'      => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M13.5 2L5 13.2h6.2L10.3 22 19 10.6h-6.1L13.5 2z" fill="#F59E0B"/></svg>',
+            'pdam'     => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z" fill="#0284C7"/><path d="M9.5 15a2.8 2.8 0 0 0 2.8 2.8" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/></svg>',
+            'bpjs'     => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#16A34A"/><path d="M12 7.5v9M7.5 12h9" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/></svg>',
+            'internet' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 9.5a13 13 0 0 1 18 0" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><path d="M6.5 13a8.2 8.2 0 0 1 11 0" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><path d="M10 16.5a3.2 3.2 0 0 1 4 0" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.5" fill="#2563EB"/></svg>',
+            'mall'     => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1.2 12.2A2 2 0 0 1 15.8 22H8.2a2 2 0 0 1-2-1.8L5 8z" fill="#C81E2B"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke="#C81E2B" stroke-width="2.1" stroke-linecap="round"/><path d="M9.5 13.5l1.8 1.8 3.5-3.6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            'lokal'    => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 20.5s-7.5-4.7-9-9.2C1.9 7.8 4.4 4.5 7.8 4.5c1.9 0 3.4 1 4.2 2.4.8-1.4 2.3-2.4 4.2-2.4 3.4 0 5.9 3.3 4.8 6.8-1.5 4.5-9 9.2-9 9.2z" fill="#FFFFFF" stroke="#C81E2B" stroke-width="1.8"/><path d="M3.2 11.8h17.6C21.6 8.2 19.3 5 16.2 5c-1.8 0-3.3 1-4.2 2.4C11.1 6 9.6 5 7.8 5 4.7 5 2.4 8.2 3.2 11.8z" fill="#C81E2B"/></svg>',
+            'voucher'  => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 7.5A2 2 0 0 1 5 5.5h14a2 2 0 0 1 2 2v2.3a2.2 2.2 0 0 0 0 4.4v2.3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.3a2.2 2.2 0 0 0 0-4.4V7.5z" fill="#E8890C"/><text x="12" y="15" text-anchor="middle" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="8.5" font-weight="900">RP</text></svg>',
+            'security' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L4.5 5.6v5.8c0 4.9 3.2 9.4 7.5 10.6 4.3-1.2 7.5-5.7 7.5-10.6V5.6L12 2.5z" fill="#15803D"/><path d="M8.8 12.2l2.2 2.2 4.4-4.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            // Ikon kategori flat modern gaya Shopee
+            'makanan'      => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="3.5" fill="#EE4D2D"/><path d="M9.5 8.5v7M8 8.5v3a1.5 1.5 0 0 0 3 0v-3M14.5 8.5v7M14.5 8.5c1.4 0 2 1 2 2.5s-.6 2-2 2" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            'minuman'      => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5.5 9h10.5v6.5a4 4 0 0 1-4 4H9.5a4 4 0 0 1-4-4V9z" fill="#8B4513"/><path d="M16 10.5h2a2.2 2.2 0 0 1 0 4.4h-2" stroke="#8B4513" stroke-width="2" stroke-linecap="round"/><path d="M8.5 5.5c0-1 .8-1.5.8-2.2M12.5 5.5c0-1 .8-1.5.8-2.2" stroke="#D97706" stroke-width="1.8" stroke-linecap="round"/></svg>',
+            'kerajinan'    => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 4h6l-1 3.2c2.4 1.3 4 3.7 4 6.5 0 3.7-2.7 6.3-6 6.3s-6-2.6-6-6.3c0-2.8 1.6-5.2 4-6.5L9 4z" fill="#C2410C"/><path d="M7.5 13.5h9" stroke="#FED7AA" stroke-width="1.8" stroke-linecap="round"/></svg>',
+            'rumah-tangga' => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3.5 11.2L12 4l8.5 7.2V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-7.8z" fill="#2563EB"/><rect x="9.5" y="13.5" width="5" height="7" rx="1" fill="#FFFFFF"/></svg>',
+            'kecantikan'   => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="8" y="11" width="8" height="9.5" rx="2" fill="#EC4899"/><path d="M9.5 11V6.5l5-2.5V11h-5z" fill="#F43F5E"/><path d="M18.5 4.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5z" fill="#F59E0B"/></svg>',
+            'pertanian'    => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 20V11" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/><path d="M12 12.5C12 7.5 16 4.5 20.5 4.5c0 4.8-3 8-8.5 8z" fill="#16A34A"/><path d="M12 14.5c0-4.2-3.2-6.8-7.5-6.8 0 4.2 2.6 6.8 7.5 6.8z" fill="#22C55E"/></svg>',
+            'aksesoris'    => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3.5l7 5.5-7 11.5L5 9l7-5.5z" fill="#7C3AED"/><path d="M5 9h14M12 3.5L9 9l3 11.5L15 9l-3-5.5z" stroke="#EDE9FE" stroke-width="1.3" stroke-linejoin="round"/></svg>',
+            'mainan'       => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="11" width="7.5" height="8.5" rx="1.8" fill="#F59E0B"/><rect x="12.5" y="11" width="7.5" height="8.5" rx="1.8" fill="#0EA5E9"/><rect x="8.2" y="4.5" width="7.6" height="7" rx="1.8" fill="#EF4444"/></svg>',
+            'olahraga'     => '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="8" width="3.5" height="8" rx="1.4" fill="#DC2626"/><rect x="18" y="8" width="3.5" height="8" rx="1.4" fill="#DC2626"/><rect x="6" y="6" width="2.8" height="12" rx="1.2" fill="#991B1B"/><rect x="15.2" y="6" width="2.8" height="12" rx="1.2" fill="#991B1B"/><rect x="8.8" y="10.6" width="6.4" height="2.8" fill="#374151"/></svg>',
+        ];
+        return $icons[$key] ?? $icons['mall'];
+    }
+}
+
 if (!function_exists('product_image')) {
     function product_image(?string $img, string $slug = '', string $name = '', string $categorySlug = ''): string
     {
-        // 1) Foto unggahan lokal milik penjual
+        // 1) Foto Data URI tersimpan langsung di database (portabel lintas laptop)
+        if ($img && strpos($img, 'data:image/') === 0) {
+            return $img;
+        }
+        // 2) Foto unggahan lokal milik penjual
         if ($img && !preg_match('#^https?://#', $img)) {
             return BASE_URL . '/public/img/produk/' . rawurlencode($img);
         }
-        // 2) Foto UMKM HD terkurasi berdasarkan nama/slug
+        // 3) Foto UMKM HD terkurasi berdasarkan nama/slug
         $key = canonical_product_key(['slug' => $slug, 'name' => $name]);
         $map = product_image_map();
         if ($key !== '' && isset($map[$key])) return $map[$key];
-        // 3) URL dari database (hindari URL lama yang tidak sesuai) atau fallback kategori UMKM
+        // 4) URL dari database atau fallback kategori UMKM
         if ($img && strpos($img, 'photo-1604176354204') === false && strpos($img, 'photo-1587049352846') === false) {
             return $img;
         }
@@ -144,21 +238,20 @@ if (!function_exists('product_img_attrs')) {
     }
 }
 
-/** Foto produk asli bersih untuk lingkaran kategori gaya Tokopedia (bukan ikon kartun/AI). */
+/** Foto produk studio bersih & seragam untuk seluruh 10 kategori (Beranda & Favorit). */
 if (!function_exists('category_icon_url')) {
     function category_icon_url(string $slug): string
     {
-        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
-        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=200&h=200&fit=crop&q=80"; };
+        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=240&h=240&fit=crop&q=85"; };
         $map = [
-            ''             => $u('photo-1559056199-641a0ac8b55e'),
+            ''             => $u('photo-1596755094514-f87e34085b2c'),
             'fashion'      => $u('photo-1596755094514-f87e34085b2c'),
-            'makanan'      => $w . 'Keripik%20tempe%20Lombok.JPG?width=200',
+            'makanan'      => $u('photo-1565299624946-b28f40a0ae38'),
             'minuman'      => $u('photo-1559056199-641a0ac8b55e'),
             'kerajinan'    => $u('photo-1590874103328-eac38a683ce7'),
             'rumah-tangga' => $u('photo-1578749556568-bc2c40e68b61'),
             'kecantikan'   => $u('photo-1556228578-0d85b1a4d571'),
-            'pertanian'    => $w . 'Beras%20organik%20putih.jpg?width=200',
+            'pertanian'    => $u('photo-1587049352851-8d4e89133924'),
             'aksesoris'    => $u('photo-1523275335684-37898b6baf30'),
             'mainan'       => $u('photo-1587654780291-39c9404d746b'),
             'olahraga'     => $u('photo-1542291026-7eec264c27ff'),
@@ -167,23 +260,26 @@ if (!function_exists('category_icon_url')) {
     }
 }
 
-/** Deretan shortcut lingkaran pastel ala Tokopedia (Top-Up & Tagihan, UMKM Mall, Beli Lokal, Fashion, Beauty, dll.) */
+/** Deretan shortcut layanan (ikon flat Shopee) + seluruh 10 kategori berfoto studio bersih. */
 if (!function_exists('tokopedia_shortcuts')) {
     function tokopedia_shortcuts(): array
     {
-        $u = static function ($id) { return "https://images.unsplash.com/{$id}?w=200&h=200&fit=crop&q=80"; };
-        $w = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
         return [
-            ['label' => 'Top-Up & Tagihan', 'bg' => '#E5F4FD', 'img' => 'https://img.icons8.com/fluency/96/lightning-bolt.png', 'is_icon' => true,  'ppob' => 'pln'],
-            ['label' => 'UMKM Mall',        'bg' => '#EFE9FD', 'img' => 'https://img.icons8.com/fluency/96/verified-badge.png', 'is_icon' => true,  'href' => '#for-you-feed'],
-            ['label' => 'Beli Lokal',       'bg' => '#FDECEF', 'img' => $w . 'Batik%20pedalaman%20-%20parang%20klithik.JPG?width=200', 'is_icon' => false, 'cat' => ''],
-            ['label' => 'Fashion',          'bg' => '#E7F6EC', 'img' => $u('photo-1596755094514-f87e34085b2c'), 'is_icon' => false, 'cat' => 'fashion'],
-            ['label' => 'Kecantikan',       'bg' => '#FCEAF0', 'img' => $u('photo-1556228578-0d85b1a4d571'), 'is_icon' => false, 'cat' => 'kecantikan'],
-            ['label' => 'Makanan',          'bg' => '#FFF3E4', 'img' => $w . 'Rendang%20daging%20sapi%20asli%20Padang.JPG?width=200', 'is_icon' => false, 'cat' => 'makanan'],
-            ['label' => 'Minuman',          'bg' => '#EFECE6', 'img' => $u('photo-1559056199-641a0ac8b55e'), 'is_icon' => false, 'cat' => 'minuman'],
-            ['label' => 'Rumah Tangga',     'bg' => '#EAF3FA', 'img' => $u('photo-1578749556568-bc2c40e68b61'), 'is_icon' => false, 'cat' => 'rumah-tangga'],
-            ['label' => 'Aksesoris',        'bg' => '#F3EEF9', 'img' => $u('photo-1523275335684-37898b6baf30'), 'is_icon' => false, 'cat' => 'aksesoris'],
-            ['label' => 'Olahraga',         'bg' => '#FDECEB', 'img' => $u('photo-1542291026-7eec264c27ff'), 'is_icon' => false, 'cat' => 'olahraga'],
+            ['label' => 'Pulsa & Tagihan', 'bg' => '#FFFFFF', 'svg' => 'pulsa',   'ppob' => 'pulsa'],
+            ['label' => 'Listrik PLN',     'bg' => '#FFFFFF', 'svg' => 'pln',     'ppob' => 'pln'],
+            ['label' => 'UMKM Mall',       'bg' => '#FFFFFF', 'svg' => 'mall',    'href' => '#for-you-feed'],
+            ['label' => 'Pilih Lokal',     'bg' => '#FFFFFF', 'svg' => 'lokal',   'cat'  => ''],
+            ['label' => 'Gratis Ongkir',   'bg' => '#FFFFFF', 'svg' => 'voucher', 'href' => '#promo-section'],
+            ['label' => 'Fashion',         'bg' => '#F7F8FA', 'img' => category_icon_url('fashion'),      'cat' => 'fashion'],
+            ['label' => 'Makanan',         'bg' => '#F7F8FA', 'img' => category_icon_url('makanan'),      'cat' => 'makanan'],
+            ['label' => 'Minuman',         'bg' => '#F7F8FA', 'img' => category_icon_url('minuman'),      'cat' => 'minuman'],
+            ['label' => 'Kerajinan',       'bg' => '#F7F8FA', 'img' => category_icon_url('kerajinan'),    'cat' => 'kerajinan'],
+            ['label' => 'Rumah Tangga',    'bg' => '#F7F8FA', 'img' => category_icon_url('rumah-tangga'), 'cat' => 'rumah-tangga'],
+            ['label' => 'Kecantikan',      'bg' => '#F7F8FA', 'img' => category_icon_url('kecantikan'),   'cat' => 'kecantikan'],
+            ['label' => 'Pertanian',       'bg' => '#F7F8FA', 'img' => category_icon_url('pertanian'),    'cat' => 'pertanian'],
+            ['label' => 'Aksesoris',       'bg' => '#F7F8FA', 'img' => category_icon_url('aksesoris'),    'cat' => 'aksesoris'],
+            ['label' => 'Mainan',          'bg' => '#F7F8FA', 'img' => category_icon_url('mainan'),       'cat' => 'mainan'],
+            ['label' => 'Olahraga',        'bg' => '#F7F8FA', 'img' => category_icon_url('olahraga'),     'cat' => 'olahraga'],
         ];
     }
 }

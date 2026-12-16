@@ -100,29 +100,37 @@ $heroSlides = [
         </div>
     </section>
 
-    <!-- Shortcut Lingkaran Pastel Gaya Tokopedia (Foto Barang Asli, Bukan Ikon AI) -->
+    <!-- Shortcut Layanan & Kategori Modern (Ikon Flat ala Shopee + Foto Produk Nyata) -->
     <section class="card tk-shortcuts" aria-label="Menu Cepat & Kategori Populer">
         <div class="tk-shortcuts__row">
             <?php foreach ($shortcuts as $sc): ?>
                 <?php if (!empty($sc['ppob'])): ?>
                     <button type="button" class="tk-shortcut" data-open-ppob="<?= e($sc['ppob']) ?>">
-                        <span class="tk-shortcut__circle" style="background:<?= e($sc['bg']) ?>">
-                            <img src="<?= e($sc['img']) ?>" alt="<?= e($sc['label']) ?>" class="is-icon" loading="lazy">
+                        <span class="tk-shortcut__tile" style="background:<?= e($sc['bg']) ?>">
+                            <?= service_flat_svg($sc['svg']) ?>
                         </span>
                         <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
                     </button>
+                <?php elseif (!empty($sc['svg']) && isset($sc['cat'])): ?>
+                    <a href="<?= $sc['cat'] !== '' ? BASE_URL . '/?category=' . rawurlencode($sc['cat']) : BASE_URL . '/' ?>"
+                       class="tk-shortcut" data-shortcut-cat="<?= e($sc['cat']) ?>">
+                        <span class="tk-shortcut__tile" style="background:<?= e($sc['bg']) ?>">
+                            <?= service_flat_svg($sc['svg']) ?>
+                        </span>
+                        <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
+                    </a>
                 <?php elseif (isset($sc['cat'])): ?>
                     <a href="<?= $sc['cat'] !== '' ? BASE_URL . '/?category=' . rawurlencode($sc['cat']) : BASE_URL . '/' ?>"
                        class="tk-shortcut" data-shortcut-cat="<?= e($sc['cat']) ?>">
-                        <span class="tk-shortcut__circle" style="background:<?= e($sc['bg']) ?>">
+                        <span class="tk-shortcut__tile tk-shortcut__tile--photo" style="background:<?= e($sc['bg']) ?>">
                             <img src="<?= e($sc['img']) ?>" alt="<?= e($sc['label']) ?>" loading="lazy">
                         </span>
                         <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
                     </a>
                 <?php else: ?>
                     <a href="<?= e($sc['href']) ?>" class="tk-shortcut">
-                        <span class="tk-shortcut__circle" style="background:<?= e($sc['bg']) ?>">
-                            <img src="<?= e($sc['img']) ?>" alt="<?= e($sc['label']) ?>" class="<?= !empty($sc['is_icon']) ? 'is-icon' : '' ?>" loading="lazy">
+                        <span class="tk-shortcut__tile" style="background:<?= e($sc['bg']) ?>">
+                            <?= !empty($sc['svg']) ? service_flat_svg($sc['svg']) : '<img src="' . e($sc['img']) . '" alt="' . e($sc['label']) . '" loading="lazy">' ?>
                         </span>
                         <span class="tk-shortcut__label"><?= e($sc['label']) ?></span>
                     </a>
@@ -135,24 +143,24 @@ $heroSlides = [
     <section class="card ppob-widget" id="ppob-widget">
         <div class="ppob-widget__head">
             <div class="ppob-widget__title">
-                <img src="https://img.icons8.com/fluency/48/lightning-bolt.png" alt="" width="20" height="20">
+                <span class="ppob-flat-ic"><?= service_flat_svg('pln') ?></span>
                 <span>Top-Up &amp; Tagihan Rakyat</span>
             </div>
             <div class="ppob-tabs" role="tablist">
                 <button type="button" class="ppob-tab is-active" data-ppob-tab="pln">
-                    <img src="https://img.icons8.com/fluency/48/lightning-bolt.png" alt=""> Listrik PLN
+                    <span class="ppob-flat-ic"><?= service_flat_svg('pln') ?></span> Listrik PLN
                 </button>
                 <button type="button" class="ppob-tab" data-ppob-tab="pulsa">
-                    <img src="https://img.icons8.com/fluency/48/iphone-x.png" alt=""> Pulsa &amp; Data
+                    <span class="ppob-flat-ic"><?= service_flat_svg('pulsa') ?></span> Pulsa &amp; Data
                 </button>
                 <button type="button" class="ppob-tab" data-ppob-tab="pdam">
-                    <img src="https://img.icons8.com/fluency/48/water.png" alt=""> Air PDAM
+                    <span class="ppob-flat-ic"><?= service_flat_svg('pdam') ?></span> Air PDAM
                 </button>
                 <button type="button" class="ppob-tab" data-ppob-tab="bpjs">
-                    <img src="https://img.icons8.com/fluency/48/hospital-2.png" alt=""> BPJS Kesehatan
+                    <span class="ppob-flat-ic"><?= service_flat_svg('bpjs') ?></span> BPJS Kesehatan
                 </button>
                 <button type="button" class="ppob-tab" data-ppob-tab="internet">
-                    <img src="https://img.icons8.com/fluency/48/wifi.png" alt=""> Internet &amp; TV
+                    <span class="ppob-flat-ic"><?= service_flat_svg('internet') ?></span> Internet &amp; TV
                 </button>
             </div>
         </div>

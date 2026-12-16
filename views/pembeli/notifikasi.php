@@ -74,7 +74,7 @@ $updates = [];
 foreach ($promos as $pr) {
     $updates[] = [
         'cat'   => 'promo',
-        'icon'  => 'https://img.icons8.com/fluency/96/discount.png',
+        'svg'   => 'voucher',
         'title' => 'Voucher ' . $pr['code'] . ' — Diskon ' . (int) $pr['discount_percent'] . '%!',
         'desc'  => ($pr['title'] ?: 'Promo Spesial UMKM') . '. Gunakan kode ' . $pr['code'] . ' saat checkout dengan minimal belanja ' . rupiah($pr['min_purchase']) . '.',
         'time'  => 'Berlaku s.d. ' . date('d M Y', strtotime($pr['valid_until'])),
@@ -95,7 +95,7 @@ foreach (array_slice($newProducts, 0, 3) as $np) {
 }
 $updates[] = [
     'cat'   => 'event',
-    'icon'  => 'https://img.icons8.com/fluency/96/indonesia.png',
+    'svg'   => 'lokal',
     'title' => 'Festival Belanja Karya Rakyat & Gratis Ongkir UMKM',
     'desc'  => 'Nikmati subsidi Gratis Ongkir Reguler UMKM untuk seluruh pembelian produk pengrajin lokal Nusantara hari ini!',
     'time'  => 'Event Mingguan SIRakyat',
@@ -104,7 +104,7 @@ $updates[] = [
 ];
 $updates[] = [
     'cat'   => 'keuangan',
-    'icon'  => 'https://img.icons8.com/fluency/96/security-checked.png',
+    'svg'   => 'security',
     'title' => 'Perlindungan Rekening Bersama SIRakyat Marketplace',
     'desc'  => 'Pembayaran via Transfer Bank (BCA, BRI, Mandiri) & E-Wallet (OVO, DANA, GoPay) aman di rekening bersama hingga pesanan Anda terima.',
     'time'  => 'Info Keuangan',
@@ -235,7 +235,11 @@ $orderCount = count($orders);
             <?php foreach ($updates as $up): ?>
                 <a href="<?= e($up['href']) ?>" class="nt-feed-item is-unread" data-nt-cat="<?= e($up['cat']) ?>">
                     <div class="nt-feed-item__thumb">
-                        <img src="<?= e($up['icon']) ?>" alt="" onerror="this.src='<?= BASE_URL ?>/public/img/ui/placeholder.svg';">
+                        <?php if (!empty($up['svg'])): ?>
+                            <?= service_flat_svg($up['svg']) ?>
+                        <?php else: ?>
+                            <img src="<?= e($up['icon']) ?>" alt="" onerror="this.src='<?= BASE_URL ?>/public/img/ui/placeholder.svg';">
+                        <?php endif; ?>
                     </div>
                     <div class="nt-feed-item__body">
                         <b><?= e($up['title']) ?></b>

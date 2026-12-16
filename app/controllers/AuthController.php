@@ -90,6 +90,52 @@ class AuthController extends Controller
         $this->view('auth/register', ['title' => 'Daftar', 'errors' => $errors, 'old' => $old]);
     }
 
+    /** GET/POST /auth/lupaPassword - Reset password ke kode acak dan simpan ke database */
+    public function lupaPassword(): void
+    {
+        if (Session::isLoggedIn()) {
+            $this->redirect('/');
+        }
+
+        $error = null;
+        $generatedPass = null;
+        $resetEmail = '';
+
+        if ($this->isPost()) {
+            $email = trim($_POST['email'] ?? '');
+            $resetEmail = $email;
+
+            if (!Session::verifyCsrf($_POST['csrf'] ?? null)) {
+                $error = 'Sesi tidak valid, silakan coba lagi.';
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $error = 'Masukkan alamat email yang valid.';
+            } else {
+                // Buat password acak yang mudah dibaca (tanpa huruf/angka membingungkan seperti 0/O/1/I)
+                $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                $rand = '';
+                for ($i = 0; $i < 6; $i++) {
+                    $rand .= $chars[random_int(0, strlen($chars) - 1)];
+                }
+                $newPassword = 'SRK-' . $rand;
+
+                $user = $this->model('UserModel')->resetPasswordByEmail($email, $newPassword);
+                if (!$user) {
+                    $error = 'Email tersebut tidak terdaftar di SIRakyat Marketplace.';
+                } else {
+                    $generatedPass = $newPassword;
+                    $this->log((int) $user['id'], 'reset_password', "Reset password sementara melalui fitur Lupa Password untuk {$email}.");
+                }
+            }
+        }
+
+        $this->view('auth/lupa_password', [
+            'title'         => 'Lupa Password',
+            'error'         => $error,
+            'generatedPass' => $generatedPass,
+            'resetEmail'    => $resetEmail,
+        ]);
+    }
+
     public function logout(): void
     {
         if (Session::isLoggedIn()) {
