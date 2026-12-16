@@ -709,3 +709,39 @@ img { display: block; max-width: 100%; }
     background: #FFF2F3;
     color: var(--sp-primary);
 }
+
+/* Balasan Penjual pada Halaman Ulasan */
+.sp-seller-reply-box {
+    margin-top: 10px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    background: #FFF7F8;
+    border-left: 3px solid var(--sp-primary);
+    font-size: 13px;
+}
+.sp-seller-reply-box__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+.sp-seller-reply-box__head b { color: var(--sp-primary); font-size: 12.5px; }
+.sp-seller-reply-box__head small { color: var(--sp-muted); font-size: 11.5px; }
+.sp-reply-form {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sp-reply-form textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid #D8DCE6;
+    border-radius: 9px;
+    font-size: 13.2px;
+    outline: none;
+    resize: vertical;
+}
+.sp-reply-form textarea:focus { border-color: var(--sp-primary); }
+.sp-reply-form__actions { display: flex; justify-content: flex-end; gap: 8px; }
