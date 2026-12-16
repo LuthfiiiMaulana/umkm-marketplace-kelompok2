@@ -44,18 +44,29 @@ class PesananModel
         }
     }
 
-    /** Daftar promo aktif yang masih berlaku. */
+    /** Daftar promo aktif yang masih berlaku (mendukung persen, nominal, gratis ongkir, kuota). */
     public function activePromos(): array
     {
-        $sql = "SELECT id, code, title, discount_percent, min_purchase, valid_until
-                FROM promos
-                WHERE is_active = 1 AND (valid_until IS NULL OR valid_until >= CURDATE())
-                ORDER BY discount_percent DESC";
-        return $this->db->query($sql)->fetch_all(MYSQLI_ASSOC);
+        try {
+            $sql = "SELECT *
+                    FROM promos
+                    WHERE is_active = 1
+                      AND (start_date IS NULL OR start_date <= CURDATE())
+                      AND (valid_until IS NULL OR valid_until >= CURDATE())
+                      AND (quota = 0 OR used_count < quota)
+                    ORDER BY id DESC";
+            return $this->db->query($sql)->fetch_all(MYSQLI_ASSOC);
+        } catch (mysqli_sql_exception $e) {
+            $sql = "SELECT id, code, title, discount_percent, min_purchase, valid_until
+                    FROM promos
+                    WHERE is_active = 1 AND (valid_until IS NULL OR valid_until >= CURDATE())
+                    ORDER BY discount_percent DESC";
+            return $this->db->query($sql)->fetch_all(MYSQLI_ASSOC);
+        }
     }
 
-    /** Cari dan validasi kode promo terhadap subtotal belanja. */
-    public function validatePromo(string $code, float $subtotal): array
+    /** Cari dan validasi kode promo (persen + maks potongan, nominal Rp, gratis ongkir, kuota, pengguna baru). */
+    public function validatePromo(string $code, float $subtotal, int $userId = 0, float $shippingCost = 0.0): array
     {
         $code = strtoupper(trim($code));
         if ($code === '') {
@@ -71,8 +82,26 @@ class PesananModel
         if (!$promo || !(int) $promo['is_active']) {
             return ['ok' => false, 'message' => 'Kode voucher tidak ditemukan atau sudah tidak aktif.'];
         }
+        if (!empty($promo['start_date']) && $promo['start_date'] > date('Y-m-d')) {
+            return ['ok' => false, 'message' => 'Voucher belum memasuki masa berlaku.'];
+        }
         if (!empty($promo['valid_until']) && $promo['valid_until'] < date('Y-m-d')) {
             return ['ok' => false, 'message' => 'Masa berlaku voucher sudah berakhir.'];
+        }
+        $quota = (int) ($promo['quota'] ?? 0);
+        $used  = (int) ($promo['used_count'] ?? 0);
+        if ($quota > 0 && $used >= $quota) {
+            return ['ok' => false, 'message' => 'Kuota penggunaan voucher ini sudah habis.'];
+        }
+        if (($promo['target_audience'] ?? 'all') === 'new_user' && $userId > 0) {
+            $stOrd = $this->db->prepare("SELECT COUNT(*) AS n FROM orders WHERE user_id = ? AND status <> 'cancelled'");
+            $stOrd->bind_param('i', $userId);
+            $stOrd->execute();
+            $prevOrders = (int) ($stOrd->get_result()->fetch_assoc()['n'] ?? 0);
+            $stOrd->close();
+            if ($prevOrders > 0) {
+                return ['ok' => false, 'message' => 'Voucher ini khusus untuk pengguna baru (pesanan pertama).'];
+            }
         }
         if ($subtotal < (float) $promo['min_purchase']) {
             return [
@@ -81,12 +110,30 @@ class PesananModel
             ];
         }
 
-        $discount = round($subtotal * ((int) $promo['discount_percent'] / 100), 2);
+        $type = $promo['discount_type'] ?? 'percent';
+        $val  = (float) (($promo['discount_value'] ?? 0) > 0 ? $promo['discount_value'] : ($promo['discount_percent'] ?? 0));
+        $maxD = (float) ($promo['max_discount'] ?? 0);
+
+        if ($type === 'free_shipping') {
+            $discount = $shippingCost > 0 ? $shippingCost : 0.0;
+            $msg = "Voucher {$promo['code']} aktif! Gratis Ongkir diterapkan.";
+        } elseif ($type === 'fixed') {
+            $discount = min($subtotal, max(0.0, $val));
+            $msg = "Voucher {$promo['code']} aktif! Potongan Rp" . number_format($discount, 0, ',', '.') . '.';
+        } else {
+            $discount = round($subtotal * ($val / 100), 2);
+            if ($maxD > 0 && $discount > $maxD) {
+                $discount = $maxD;
+            }
+            $msg = "Voucher {$promo['code']} aktif! Hemat " . (int)$val . "% (Rp" . number_format($discount, 0, ',', '.') . ').';
+        }
+
         return [
-            'ok'       => true,
-            'promo'    => $promo,
-            'discount' => $discount,
-            'message'  => "Voucher {$promo['code']} aktif! Hemat {$promo['discount_percent']}%.",
+            'ok'            => true,
+            'promo'         => $promo,
+            'discount'      => $discount,
+            'discount_type' => $type,
+            'message'       => $msg,
         ];
     }
 
@@ -136,6 +183,12 @@ class PesananModel
             $stmt->execute();
             $orderId = (int) $this->db->insert_id;
             $stmt->close();
+
+            if ($promoId !== null && $promoId > 0) {
+                try {
+                    $this->db->query("UPDATE promos SET used_count = used_count + 1 WHERE id = " . (int) $promoId);
+                } catch (mysqli_sql_exception $e) {}
+            }
 
             $stmtItem = $this->db->prepare(
                 'INSERT INTO order_items (order_id, product_id, store_id, quantity, price, subtotal)

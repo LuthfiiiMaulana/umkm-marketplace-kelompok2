@@ -11,7 +11,7 @@
 <body class="auth">
 <div class="auth-split">
     <div class="auth-visual">
-        <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Batik%20Artisan%20Applying%20Wax%20with%20Canting%20in%20Trusmi%20Cirebon%20Indonesia.jpg?width=1200" alt="Karya pengrajin UMKM" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1606722590583-6951b5ea92ad?w=1200&h=1400&fit=crop&q=80';">
+        <img src="<?= e(primary_banner_image()) ?>" alt="Karya pengrajin UMKM" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1606722590583-6951b5ea92ad?w=1200&h=1400&fit=crop&q=80';">
         <div class="auth-visual__text">
             <div class="auth-visual__logo">SIRakyat<small>MARKETPLACE</small></div>
             <h2>Belanja karya rakyat, langsung dari pengrajinnya.</h2>
