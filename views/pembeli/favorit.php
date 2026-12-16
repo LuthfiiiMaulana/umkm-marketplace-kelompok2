@@ -192,7 +192,7 @@ $firstName = explode(' ', trim($user['name'] ?? (Session::user()['name'] ?? 'Pem
                         <h2>Kategori Pilihan untuk <?= e($firstName) ?></h2>
                     </div>
                     <div class="rw-cat-scroll">
-                        <?php foreach (array_slice($categories, 0, 8) as $cat): ?>
+                        <?php foreach ($categories as $cat): ?>
                             <a href="<?= BASE_URL ?>/?category=<?= rawurlencode($cat['slug']) ?>" class="rw-cat-pill-card">
                                 <span class="rw-cat-pill-card__icon">
                                     <img src="<?= e(category_icon_url($cat['slug'])) ?>" alt="<?= e($cat['name']) ?>" loading="lazy">
