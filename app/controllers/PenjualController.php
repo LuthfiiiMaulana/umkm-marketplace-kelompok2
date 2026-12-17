@@ -320,12 +320,14 @@ class PenjualController extends Controller
     {
         $ctx = $this->requireStore();
         $stats = $ctx['tokoModel']->dashboardStats($ctx['store_ids']);
-        $history = $ctx['tokoModel']->withdrawalsByStore((int) $ctx['store']['id'], 20);
+        $store = $ctx['store'];
+        $store['balance'] = $ctx['tokoModel']->totalBalanceByStores($ctx['store_ids']);
+        $history = $ctx['tokoModel']->withdrawalsByStores($ctx['store_ids'], 25);
 
         $this->view('penjual/saldo', [
             'title'      => 'Saldo & Rekening Bank',
             'activeMenu' => 'saldo',
-            'store'      => $ctx['store'],
+            'store'      => $store,
             'stats'      => $stats,
             'history'    => $history,
         ]);
@@ -362,7 +364,7 @@ class PenjualController extends Controller
         $amount = (float) preg_replace('/[^0-9]/', '', $_POST['withdraw_amount'] ?? '0');
         $bankInfo = "{$store['bank_name']} - {$store['bank_account_number']} a.n. {$store['bank_account_holder']}";
 
-        if ($ctx['tokoModel']->withdrawBalance((int) $store['id'], $amount, $bankInfo)) {
+        if ($ctx['tokoModel']->withdrawBalanceFromStores($ctx['store_ids'], (int) $store['id'], $amount, $bankInfo)) {
             $this->log(Session::userId(), 'withdraw_balance', "Mencairkan saldo Rp" . number_format($amount, 0, ',', '.') . " ke {$store['bank_name']}.");
             Session::flash('success', 'Pencairan dana sebesar Rp' . number_format($amount, 0, ',', '.') . ' berhasil diproses!');
         } else {
