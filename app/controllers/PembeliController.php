@@ -447,8 +447,8 @@ class PembeliController extends Controller
             Session::flash('error', 'Format bukti pembayaran harus JPG, PNG, atau WEBP.');
             $this->redirect('pembeli/pembayaran/' . $oid);
         }
-        if ($_FILES['payment_proof']['size'] > 2 * 1024 * 1024) {
-            Session::flash('error', 'Ukuran bukti pembayaran maksimal 2 MB.');
+        if ($_FILES['payment_proof']['size'] > 8 * 1024 * 1024) {
+            Session::flash('error', 'Ukuran bukti pembayaran maksimal 8 MB.');
             $this->redirect('pembeli/pembayaran/' . $oid);
         }
 
@@ -634,8 +634,8 @@ class PembeliController extends Controller
                 Session::flash('error', 'Format foto profil harus JPG, PNG, atau WEBP.');
                 $this->redirect('pembeli/akun');
             }
-            if ($_FILES['avatar']['size'] > 2 * 1024 * 1024) {
-                Session::flash('error', 'Ukuran foto profil maksimal 2 MB.');
+            if ($_FILES['avatar']['size'] > 8 * 1024 * 1024) {
+                Session::flash('error', 'Ukuran foto profil maksimal 8 MB.');
                 $this->redirect('pembeli/akun');
             }
             $dir = BASE_PATH . '/public/img/avatar';
@@ -739,7 +739,7 @@ class PembeliController extends Controller
                     continue;
                 }
                 $size = (int) ($_FILES['review_photos']['size'][$i] ?? 0);
-                if ($size <= 0 || $size > 2 * 1024 * 1024) {
+                if ($size <= 0 || $size > 8 * 1024 * 1024) {
                     continue;
                 }
                 $tmp = $_FILES['review_photos']['tmp_name'][$i] ?? '';

@@ -10,7 +10,11 @@ if (!defined('BASE_PATH')) {
 }
 if (!defined('BASE_URL')) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https'
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')) === 'on'
+        || stripos((string) ($_SERVER['HTTP_CF_VISITOR'] ?? ''), 'https') !== false
+        || !empty($_SERVER['HTTP_CF_RAY'])
+        || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
     $scheme = $isHttps ? 'https' : 'http';
     $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');

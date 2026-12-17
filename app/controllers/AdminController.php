@@ -35,7 +35,7 @@ class AdminController extends Controller
         if (empty($_FILES[$fieldName]['tmp_name']) || ($_FILES[$fieldName]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return null;
         }
-        if (($_FILES[$fieldName]['size'] ?? 0) > 3 * 1024 * 1024) {
+        if (($_FILES[$fieldName]['size'] ?? 0) > 8 * 1024 * 1024) {
             return null;
         }
         return compress_image_to_data_uri($_FILES[$fieldName]['tmp_name'], $_FILES[$fieldName]['name'], $maxDim, 82);

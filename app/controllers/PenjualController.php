@@ -479,7 +479,7 @@ class PenjualController extends Controller
         if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
             return null;
         }
-        if ($_FILES[$field]['size'] > 3 * 1024 * 1024) {
+        if ($_FILES[$field]['size'] > 8 * 1024 * 1024) {
             return null;
         }
 
