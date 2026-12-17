@@ -1,4 +1,4 @@
-<?php require_once __DIR__ . '/helpers.php'; $authUser = Session::user(); ?>
+<?php require_once __DIR__ . '/helpers.php'; $authUser = Session::user(); $isAdmin = ($authUser['role'] ?? '') === 'admin'; ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -26,20 +26,30 @@
 <div class="topbar">
     <div class="container topbar__inner">
         <div class="topbar__links">
-            <a href="<?= BASE_URL ?>/penjual">Pusat Penjual</a>
-            <span class="sep">|</span>
-            <a href="<?= BASE_URL ?>/penjual/bukaToko">Mulai Berjualan</a>
-            <span class="sep">|</span>
-            <a href="#">Unduh Aplikasi</a>
+            <?php if ($isAdmin): ?>
+                <a href="<?= BASE_URL ?>/admin">Panel Admin SIRakyat</a>
+                <span class="sep">|</span>
+                <a href="<?= BASE_URL ?>/home/bantuan">Pusat Bantuan</a>
+            <?php else: ?>
+                <a href="<?= BASE_URL ?>/penjual">Pusat Penjual</a>
+                <span class="sep">|</span>
+                <a href="<?= BASE_URL ?>/penjual/bukaToko">Mulai Berjualan</a>
+                <span class="sep">|</span>
+                <a href="#">Unduh Aplikasi</a>
+            <?php endif; ?>
         </div>
         <div class="topbar__links">
-            <a href="<?= BASE_URL ?>/home/bantuan">Pusat Bantuan</a>
-            <span class="sep">|</span>
+            <?php if (!$isAdmin): ?>
+                <a href="<?= BASE_URL ?>/home/bantuan">Pusat Bantuan</a>
+                <span class="sep">|</span>
+            <?php endif; ?>
             <?php if ($authUser): ?>
-                <a href="<?= BASE_URL ?>/pembeli/akun" class="topbar__user">Halo, <?= e($authUser['name']) ?></a>
+                <a href="<?= $isAdmin ? BASE_URL . '/admin/pengaturan' : BASE_URL . '/pembeli/akun' ?>" class="topbar__user">Halo, <?= e($authUser['name']) ?></a>
                 <span class="sep">|</span>
-                <a href="<?= BASE_URL ?>/pembeli/riwayat">Pesanan Saya</a>
-                <span class="sep">|</span>
+                <?php if (!$isAdmin): ?>
+                    <a href="<?= BASE_URL ?>/pembeli/riwayat">Pesanan Saya</a>
+                    <span class="sep">|</span>
+                <?php endif; ?>
                 <a href="<?= e(Session::homeFor($authUser['role'])) ?>">Dashboard</a>
                 <span class="sep">|</span>
                 <a href="<?= BASE_URL ?>/auth/logout" class="topbar__logout">Logout</a>
@@ -67,24 +77,26 @@
             <button type="submit" class="search__btn">Cari</button>
         </form>
 
-        <!-- Ikon Header: Hanya Logo/Ikon + Badge (Tanpa Teks Tulisan) -->
+        <!-- Ikon Header: Hanya Logo/Ikon + Badge (Khusus Admin, sembunyikan Favorit/Notif/Keranjang agar tidak 403) -->
         <div class="header__actions">
-            <a href="<?= BASE_URL ?>/pembeli/favorit" class="header-icon-btn" title="Favorit Saya" aria-label="Favorit Saya">
-                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                <?php if (!empty($wishCount)): ?><span class="icon-badge"><?= (int) $wishCount ?></span><?php endif; ?>
-            </a>
+            <?php if (!$isAdmin): ?>
+                <a href="<?= BASE_URL ?>/pembeli/favorit" class="header-icon-btn" title="Favorit Saya" aria-label="Favorit Saya">
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    <?php if (!empty($wishCount)): ?><span class="icon-badge"><?= (int) $wishCount ?></span><?php endif; ?>
+                </a>
 
-            <a href="<?= BASE_URL ?>/pembeli/notifikasi" class="header-icon-btn header-icon-btn--bell" title="Notifikasi" aria-label="Notifikasi">
-                <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <?php if ($authUser): ?><span class="icon-dot" aria-hidden="true"></span><?php endif; ?>
-            </a>
+                <a href="<?= BASE_URL ?>/pembeli/notifikasi" class="header-icon-btn header-icon-btn--bell" title="Notifikasi" aria-label="Notifikasi">
+                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <?php if ($authUser): ?><span class="icon-dot" aria-hidden="true"></span><?php endif; ?>
+                </a>
 
-            <a href="<?= BASE_URL ?>/pembeli/keranjang" class="header-icon-btn" title="Keranjang Belanja" aria-label="Keranjang Belanja">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
-                <?php if (!empty($cartCount)): ?><span class="icon-badge"><?= (int) $cartCount ?></span><?php endif; ?>
-            </a>
+                <a href="<?= BASE_URL ?>/pembeli/keranjang" class="header-icon-btn" title="Keranjang Belanja" aria-label="Keranjang Belanja">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+                    <?php if (!empty($cartCount)): ?><span class="icon-badge"><?= (int) $cartCount ?></span><?php endif; ?>
+                </a>
+            <?php endif; ?>
 
-            <a href="<?= $authUser ? BASE_URL . '/pembeli/akun' : BASE_URL . '/auth/login' ?>" class="header-icon-btn header-icon-btn--account" title="Akun Saya" aria-label="Akun Saya">
+            <a href="<?= $isAdmin ? BASE_URL . '/admin/pengaturan' : ($authUser ? BASE_URL . '/pembeli/akun' : BASE_URL . '/auth/login') ?>" class="header-icon-btn header-icon-btn--account" title="Akun Saya" aria-label="Akun Saya">
                 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </a>
         </div>
