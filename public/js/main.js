@@ -745,8 +745,22 @@
             fd.append('address', addr);
             fd.append('is_default', afDefault && afDefault.checked ? '1' : '0');
 
-            fetch(saveAddrUrl, { method: 'POST', body: fd })
-                .then(function (r) { return r.json(); })
+            var reqAddrUrl = saveAddrUrl;
+            if (window.location.protocol === 'https:' && reqAddrUrl.indexOf('http://') === 0) {
+                reqAddrUrl = reqAddrUrl.replace(/^http:\/\//i, 'https://');
+            }
+            fetch(reqAddrUrl, {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then(function (r) {
+                    return r.text().then(function (txt) {
+                        try { return JSON.parse(txt); }
+                        catch (e) { return { ok: false, message: 'Respon server tidak valid. Muat ulang halaman lalu coba lagi.' }; }
+                    });
+                })
                 .then(function (res) {
                     afSave.disabled = false;
                     afSave.textContent = 'Simpan & Gunakan Alamat';
