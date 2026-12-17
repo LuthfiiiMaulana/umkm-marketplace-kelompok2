@@ -39,20 +39,19 @@ if (strpos($reqUrl, 'pembeli/favorit') === 0) $navActive = 'favorit';
 elseif (strpos($reqUrl, 'pembeli/riwayat') === 0) $navActive = 'transaksi';
 elseif (strpos($reqUrl, 'pembeli/akun') === 0 || strpos($reqUrl, 'auth/') === 0) $navActive = 'akun';
 elseif (strpos($reqUrl, 'pembeli/keranjang') === 0 || strpos($reqUrl, 'pembeli/checkout') === 0) $navActive = 'transaksi';
-$akunHref = Session::isLoggedIn() ? BASE_URL . '/pembeli/akun' : BASE_URL . '/auth/login';
+$isAdminNav = (Session::role() === 'admin');
+$akunHref = $isAdminNav
+    ? BASE_URL . '/admin/pengaturan'
+    : (Session::isLoggedIn() ? BASE_URL . '/pembeli/akun' : BASE_URL . '/auth/login');
 ?>
 
-<!-- Bottom Navigation Bar Versi HP (Gaya Aplikasi Ruparupa) -->
+<!-- Bottom Navigation Bar Versi HP (Khusus Admin: hanya Beranda, Dashboard & Akun Saya agar tidak muncul menu 403) -->
 <nav class="mobile-bottom-nav" aria-label="Navigasi Utama Mobile">
     <a href="<?= BASE_URL ?>/" class="mnav-item <?= $navActive === 'home' ? 'is-active' : '' ?>">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span>Beranda</span>
     </a>
-    <a href="<?= BASE_URL ?>/pembeli/favorit" class="mnav-item <?= $navActive === 'favorit' ? 'is-active' : '' ?>">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        <span>Favorit</span>
-    </a>
-    <?php if (Session::role() === 'admin'): ?>
+    <?php if ($isAdminNav): ?>
         <a href="<?= BASE_URL ?>/admin" class="mnav-item mnav-item--admin">
             <span class="mnav-admin-box">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
@@ -60,17 +59,21 @@ $akunHref = Session::isLoggedIn() ? BASE_URL . '/pembeli/akun' : BASE_URL . '/au
             <span>Dashboard</span>
         </a>
     <?php else: ?>
+        <a href="<?= BASE_URL ?>/pembeli/favorit" class="mnav-item <?= $navActive === 'favorit' ? 'is-active' : '' ?>">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>Favorit</span>
+        </a>
         <button type="button" class="mnav-item mnav-item--scan" id="open-scan-modal" aria-label="Scan QR & Voucher">
             <span class="mnav-scan-box">
                 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
             </span>
             <span>Scan</span>
         </button>
+        <a href="<?= BASE_URL ?>/pembeli/riwayat" class="mnav-item <?= $navActive === 'transaksi' ? 'is-active' : '' ?>">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Transaksi</span>
+        </a>
     <?php endif; ?>
-    <a href="<?= BASE_URL ?>/pembeli/riwayat" class="mnav-item <?= $navActive === 'transaksi' ? 'is-active' : '' ?>">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span>Transaksi</span>
-    </a>
     <a href="<?= e($akunHref) ?>" class="mnav-item <?= $navActive === 'akun' ? 'is-active' : '' ?>">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span>Akun Saya</span>
