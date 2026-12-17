@@ -70,28 +70,34 @@ $avgRating = $totalReviews > 0 ? round($sumRating / $totalReviews, 1) : 0;
                 </div>
             </div>
 
-            <div class="detail__actions">
-                <form method="post" action="<?= BASE_URL ?>/pembeli/tambahKeranjang" class="detail__cartform">
-                    <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                    <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                    <div class="qty-box" aria-label="Jumlah beli">
-                        <button type="button" data-step="-" aria-label="Kurangi jumlah">&minus;</button>
-                        <input type="number" name="quantity" value="1" min="1" max="<?= max(1, (int) $product['stock']) ?>" class="qty">
-                        <button type="button" data-step="+" aria-label="Tambah jumlah">+</button>
-                    </div>
-                    <button type="submit" class="btn btn--primary btn--lg" <?= $product['stock'] < 1 ? 'disabled' : '' ?>>
-                        <?= $product['stock'] < 1 ? 'Stok Habis' : '+ Tambah ke Keranjang' ?>
-                    </button>
-                </form>
+            <?php if (Session::role() === 'admin'): ?>
+                <div class="detail__actions">
+                    <a href="<?= BASE_URL ?>/admin/produk" class="btn btn--lg" style="background:#0b4a36;color:#fff;">Kelola Produk di Panel Admin</a>
+                </div>
+            <?php else: ?>
+                <div class="detail__actions">
+                    <form method="post" action="<?= BASE_URL ?>/pembeli/tambahKeranjang" class="detail__cartform">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                        <div class="qty-box" aria-label="Jumlah beli">
+                            <button type="button" data-step="-" aria-label="Kurangi jumlah">&minus;</button>
+                            <input type="number" name="quantity" value="1" min="1" max="<?= max(1, (int) $product['stock']) ?>" class="qty">
+                            <button type="button" data-step="+" aria-label="Tambah jumlah">+</button>
+                        </div>
+                        <button type="submit" class="btn btn--primary btn--lg" <?= $product['stock'] < 1 ? 'disabled' : '' ?>>
+                            <?= $product['stock'] < 1 ? 'Stok Habis' : '+ Tambah ke Keranjang' ?>
+                        </button>
+                    </form>
 
-                <form method="post" action="<?= BASE_URL ?>/pembeli/wishlist">
-                    <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                    <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                    <button type="submit" class="btn btn--outline btn--lg <?= $wished ? 'is-active' : '' ?>">
-                        <?= $wished ? 'Tersimpan di Favorit' : 'Simpan ke Favorit' ?>
-                    </button>
-                </form>
-            </div>
+                    <form method="post" action="<?= BASE_URL ?>/pembeli/wishlist">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+                        <button type="submit" class="btn btn--outline btn--lg <?= $wished ? 'is-active' : '' ?>">
+                            <?= $wished ? 'Tersimpan di Favorit' : 'Simpan ke Favorit' ?>
+                        </button>
+                    </form>
+                </div>
+            <?php endif; ?>
 
             <div class="guarantee-box">
                 <span class="guarantee-box__svg" aria-hidden="true">
