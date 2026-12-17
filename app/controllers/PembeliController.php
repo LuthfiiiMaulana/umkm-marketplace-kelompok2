@@ -182,46 +182,52 @@ class PembeliController extends Controller
     /** POST /pembeli/simpanAlamat - Simpan / ubah alamat pengiriman via AJAX dari drawer Pilih Alamat */
     public function simpanAlamat(): void
     {
+        if (ob_get_length()) { @ob_clean(); }
         header('Content-Type: application/json; charset=utf-8');
-        if (!Session::isLoggedIn() || !in_array(Session::role(), ['buyer', 'seller'], true)) {
-            http_response_code(401);
-            echo json_encode(['ok' => false, 'message' => 'Silakan login terlebih dahulu.']);
-            return;
-        }
-        if (!Session::verifyCsrf($_POST['csrf'] ?? null)) {
-            http_response_code(403);
-            echo json_encode(['ok' => false, 'message' => 'Sesi tidak valid, muat ulang halaman.']);
-            return;
-        }
-        $uid       = Session::userId();
-        $id        = (int) ($_POST['address_id'] ?? 0);
-        $label     = trim($_POST['label'] ?? 'Rumah');
-        $recipient = trim($_POST['recipient_name'] ?? '');
-        $phone     = trim($_POST['phone'] ?? '');
-        $address   = trim($_POST['address'] ?? '');
-        $isDefault = !empty($_POST['is_default']) ? 1 : 0;
+        try {
+            if (!Session::isLoggedIn() || !in_array(Session::role(), ['buyer', 'seller'], true)) {
+                http_response_code(401);
+                echo json_encode(['ok' => false, 'message' => 'Silakan login terlebih dahulu.']);
+                return;
+            }
+            if (!Session::verifyCsrf($_POST['csrf'] ?? null)) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'message' => 'Sesi tidak valid, muat ulang halaman.']);
+                return;
+            }
+            $uid       = Session::userId();
+            $id        = (int) ($_POST['address_id'] ?? 0);
+            $label     = trim($_POST['label'] ?? 'Rumah');
+            $recipient = trim($_POST['recipient_name'] ?? '');
+            $phone     = trim($_POST['phone'] ?? '');
+            $address   = trim($_POST['address'] ?? '');
+            $isDefault = !empty($_POST['is_default']) ? 1 : 0;
 
-        if ($recipient === '' || $address === '') {
-            echo json_encode(['ok' => false, 'message' => 'Nama penerima dan alamat lengkap wajib diisi.']);
-            return;
-        }
+            if ($recipient === '' || $address === '') {
+                echo json_encode(['ok' => false, 'message' => 'Nama penerima dan alamat lengkap wajib diisi.']);
+                return;
+            }
 
-        $userModel = $this->model('UserModel');
-        $savedId = $userModel->saveAddress($uid, [
-            'id'             => $id,
-            'label'          => $label,
-            'recipient_name' => $recipient,
-            'phone'          => $phone,
-            'address'        => $address,
-            'is_default'     => $isDefault,
-        ]);
-        $addresses = $userModel->getAddresses($uid);
-        echo json_encode([
-            'ok'        => $savedId > 0,
-            'saved_id'  => $savedId,
-            'addresses' => $addresses,
-            'message'   => $savedId > 0 ? 'Alamat berhasil disimpan.' : 'Gagal menyimpan alamat.',
-        ]);
+            $userModel = $this->model('UserModel');
+            $savedId = $userModel->saveAddress($uid, [
+                'id'             => $id,
+                'label'          => $label,
+                'recipient_name' => $recipient,
+                'phone'          => $phone,
+                'address'        => $address,
+                'is_default'     => $isDefault,
+            ]);
+            $addresses = $userModel->getAddresses($uid);
+            echo json_encode([
+                'ok'        => $savedId > 0,
+                'saved_id'  => $savedId,
+                'addresses' => $addresses,
+                'message'   => $savedId > 0 ? 'Alamat berhasil disimpan.' : 'Gagal menyimpan alamat.',
+            ]);
+        } catch (Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'message' => 'Terjadi kendala saat menyimpan alamat. Coba lagi.']);
+        }
     }
 
     /** POST /pembeli/cekPromo - Endpoint JSON validasi voucher di halaman checkout */
@@ -318,32 +324,70 @@ class PembeliController extends Controller
             }
         }
 
-        $totalAmount  = max(0.0, $subtotal - $discountAmount + $shippingCost);
-
-        $order = $pesananModel->createOrder(
-            $uid,
-            $items,
-            $fullAddress,
-            $courier,
-            $payCategory,
-            $payMethod,
-            $promoId,
-            $subtotal,
-            $shippingCost,
-            $discountAmount,
-            $totalAmount
-        );
-        $cartModel->clear($uid);
-        $this->log($uid, 'checkout', "Membuat pesanan {$order['order_code']} ({$payMethod}) sebesar Rp" . number_format($totalAmount, 0, ',', '.'));
-
-        // COD langsung diproses ke Riwayat Pesanan; Transfer Bank / E-Wallet ke halaman Instruksi Pembayaran
-        if ($payCategory === 'cod') {
-            Session::flash('success', "Pesanan COD {$order['order_code']} berhasil dibuat dan langsung diproses penjual!");
-            $this->redirect('pembeli/riwayat');
+        // Pisahkan pesanan per toko UMKM agar tiap penjual memproses & mengirim pesanannya secara independen
+        $byStore = [];
+        foreach ($items as $it) {
+            $sid = (int) $it['store_id'];
+            $byStore[$sid][] = $it;
         }
 
-        Session::flash('success', "Pesanan {$order['order_code']} berhasil dibuat. Silakan selesaikan pembayaran & unggah bukti transfer.");
-        $this->redirect('pembeli/pembayaran/' . (int) $order['id']);
+        $createdOrders = [];
+        $storeCount = count($byStore);
+        $idxStore = 0;
+        $remainingDiscount = $discountAmount;
+
+        foreach ($byStore as $sid => $storeItems) {
+            $idxStore++;
+            $storeSub = 0.0;
+            foreach ($storeItems as $sit) {
+                $storeSub += (float) $sit['price'] * (int) $sit['quantity'];
+            }
+            if ($idxStore === $storeCount) {
+                $storeDisc = max(0.0, round($remainingDiscount, 2));
+            } else {
+                $storeDisc = ($subtotal > 0 && $discountAmount > 0)
+                    ? round(($storeSub / $subtotal) * $discountAmount, 2)
+                    : 0.0;
+                $remainingDiscount = max(0.0, $remainingDiscount - $storeDisc);
+            }
+            $storeShip  = $shippingCost;
+            $storeTotal = max(0.0, $storeSub - $storeDisc + $storeShip);
+
+            $ord = $pesananModel->createOrder(
+                $uid,
+                $storeItems,
+                $fullAddress,
+                $courier,
+                $payCategory,
+                $payMethod,
+                $idxStore === 1 ? $promoId : null,
+                $storeSub,
+                $storeShip,
+                $storeDisc,
+                $storeTotal
+            );
+            $createdOrders[] = $ord;
+            $this->log($uid, 'checkout', "Membuat pesanan {$ord['order_code']} ({$payMethod}) sebesar Rp" . number_format($storeTotal, 0, ',', '.'));
+        }
+        $cartModel->clear($uid);
+
+        $firstOrder = $createdOrders[0];
+        $codesText  = implode(', ', array_map(static function ($o) { return $o['order_code']; }, $createdOrders));
+
+        // COD langsung masuk tab Dikemas; Transfer Bank / E-Wallet ke halaman Instruksi Pembayaran
+        if ($payCategory === 'cod') {
+            $msg = count($createdOrders) > 1
+                ? count($createdOrders) . " pesanan COD dari toko berbeda ({$codesText}) berhasil dibuat dan diproses terpisah oleh masing-masing penjual!"
+                : "Pesanan COD {$firstOrder['order_code']} berhasil dibuat dan langsung diproses penjual!";
+            Session::flash('success', $msg);
+            $this->redirect('pembeli/riwayat?status=processing');
+        }
+
+        $payMsg = count($createdOrders) > 1
+            ? count($createdOrders) . " pesanan dibuat terpisah per toko ({$codesText}). Selesaikan pembayaran pesanan ini, lalu lanjutkan pesanan toko lainnya di tab Belum Bayar."
+            : "Pesanan {$firstOrder['order_code']} berhasil dibuat. Silakan selesaikan pembayaran & unggah bukti transfer.";
+        Session::flash('success', $payMsg);
+        $this->redirect('pembeli/pembayaran/' . (int) $firstOrder['id']);
     }
 
     /** GET /pembeli/pembayaran/{orderId} - Halaman Instruksi Pembayaran & Upload Bukti */
@@ -421,7 +465,7 @@ class PembeliController extends Controller
         $pesananModel->attachPaymentProof($oid, $uid, $fileName);
         $this->log($uid, 'upload_payment', "Mengunggah bukti pembayaran untuk pesanan {$order['order_code']}.");
         Session::flash('success', "Bukti pembayaran untuk {$order['order_code']} berhasil diunggah! Pesanan kini menunggu verifikasi penjual.");
-        $this->redirect('pembeli/riwayat');
+        $this->redirect('pembeli/riwayat?status=paid');
     }
 
     /** POST /pembeli/terimaPesanan - Konfirmasi pesanan diterima (shipped -> completed) & cairkan saldo ke toko */
@@ -441,7 +485,7 @@ class PembeliController extends Controller
         } else {
             Session::flash('error', 'Pesanan belum berstatus Dikirim atau sudah selesai sebelumnya.');
         }
-        $this->redirect('pembeli/riwayat');
+        $this->redirect('pembeli/riwayat?status=completed');
     }
 
     /** GET /pembeli/notifikasi - Halaman Notifikasi (Status Pesanan + Event, Promo & Update Produk) */
@@ -481,18 +525,44 @@ class PembeliController extends Controller
         Session::requireRole(['buyer', 'seller']);
         $filter = trim($_GET['status'] ?? '');
         $allOrders = $this->model('PesananModel')->ordersByUser(Session::userId());
-        $orders = $allOrders;
+
+        // Hitung jumlah pesanan per tab status
+        $tabCounts = [
+            'all'        => 0,
+            'pending'    => 0,
+            'paid'       => 0,
+            'processing' => 0,
+            'shipped'    => 0,
+            'completed'  => 0,
+        ];
+        foreach ($allOrders as $o) {
+            $st = $o['status'] ?? 'pending';
+            if (isset($tabCounts[$st])) {
+                $tabCounts[$st]++;
+            }
+            if (in_array($st, ['completed', 'cancelled'], true)) {
+                $tabCounts['all']++;
+            }
+        }
+
         if ($filter !== '' && in_array($filter, ['pending', 'paid', 'processing', 'shipped', 'completed', 'cancelled'], true)) {
             $orders = array_values(array_filter($allOrders, static function ($o) use ($filter) {
                 return ($o['status'] ?? '') === $filter;
             }));
+        } else {
+            // Tab "Semua" menampung pesanan yang sudah selesai/diterima (riwayat akhir)
+            $orders = array_values(array_filter($allOrders, static function ($o) {
+                return in_array($o['status'] ?? '', ['completed', 'cancelled'], true);
+            }));
         }
+
         $reviewedKeys = $this->model('ReviewModel')->reviewedKeysByUser(Session::userId());
         $this->view('pembeli/riwayat_pesanan', [
             'title'        => 'Pesanan Saya',
             'bodyClass'    => 'orders-page-body',
             'orders'       => $orders,
             'allCount'     => count($allOrders),
+            'tabCounts'    => $tabCounts,
             'filterStatus' => $filter,
             'reviewedKeys' => $reviewedKeys,
         ]);
