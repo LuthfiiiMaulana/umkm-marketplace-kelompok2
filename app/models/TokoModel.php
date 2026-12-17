@@ -320,12 +320,76 @@ class TokoModel
 
     public function withdrawalsByStore(int $storeId, int $limit = 15): array
     {
-        $stmt = $this->db->prepare('SELECT * FROM seller_withdrawals WHERE store_id = ? ORDER BY created_at DESC, id DESC LIMIT ?');
-        $stmt->bind_param('ii', $storeId, $limit);
-        $stmt->execute();
-        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-        $stmt->close();
-        return $rows;
+        return $this->withdrawalsByStores([$storeId], $limit);
+    }
+
+    /** Total saldo aktif gabungan dari seluruh toko milik akun penjual. */
+    public function totalBalanceByStores(array $storeIds): float
+    {
+        if (!$storeIds) return 0.0;
+        $in = implode(',', array_map('intval', $storeIds));
+        $row = $this->db->query("SELECT COALESCE(SUM(balance), 0) AS total_bal FROM stores WHERE id IN ({$in})")->fetch_assoc();
+        return (float) ($row['total_bal'] ?? 0);
+    }
+
+    /** Riwayat mutasi & pencairan saldo dari seluruh toko milik akun penjual. */
+    public function withdrawalsByStores(array $storeIds, int $limit = 20): array
+    {
+        if (!$storeIds) return [];
+        $in = implode(',', array_map('intval', $storeIds));
+        $limit = max(1, (int) $limit);
+        $sql = "SELECT sw.*, s.store_name
+                FROM seller_withdrawals sw
+                LEFT JOIN stores s ON s.id = sw.store_id
+                WHERE sw.store_id IN ({$in})
+                ORDER BY sw.created_at DESC, sw.id DESC
+                LIMIT {$limit}";
+        return $this->db->query($sql)->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** Tarik saldo gabungan dari seluruh toko milik penjual secara atomik. */
+    public function withdrawBalanceFromStores(array $storeIds, int $primaryStoreId, float $amount, string $bankInfo, string $note = 'Penarikan saldo penjual'): bool
+    {
+        if (!$storeIds || $amount <= 0) return false;
+        $totalBal = $this->totalBalanceByStores($storeIds);
+        if ($amount > $totalBal) return false;
+
+        $in = implode(',', array_map('intval', $storeIds));
+        $this->db->begin_transaction();
+        try {
+            $rows = $this->db->query("SELECT id, balance FROM stores WHERE id IN ({$in}) AND balance > 0 ORDER BY balance DESC FOR UPDATE")->fetch_all(MYSQLI_ASSOC);
+            $remaining = $amount;
+            $stmtU = $this->db->prepare('UPDATE stores SET balance = balance - ? WHERE id = ?');
+            foreach ($rows as $r) {
+                if ($remaining <= 0) break;
+                $sid = (int) $r['id'];
+                $avail = (float) $r['balance'];
+                $deduct = min($avail, $remaining);
+                $stmtU->bind_param('di', $deduct, $sid);
+                $stmtU->execute();
+                $remaining = round($remaining - $deduct, 2);
+            }
+            $stmtU->close();
+
+            if ($remaining > 0.01) {
+                $this->db->rollback();
+                return false;
+            }
+
+            $stmtW = $this->db->prepare(
+                "INSERT INTO seller_withdrawals (store_id, type, amount, bank_info, note, status)
+                 VALUES (?, 'withdraw', ?, ?, ?, 'completed')"
+            );
+            $stmtW->bind_param('idss', $primaryStoreId, $amount, $bankInfo, $note);
+            $stmtW->execute();
+            $stmtW->close();
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            return false;
+        }
     }
 
     /** Statistik KPI ringkasan dashboard penjual untuk seluruh toko milik user. */
