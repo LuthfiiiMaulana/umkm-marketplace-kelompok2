@@ -22,15 +22,16 @@ $reviewedKeys = $reviewedKeys ?? [];
 </div>
 
 <!-- Tab Garis Bawah Horizontal Gaya Shopee (Mobile Sticky & Desktop Card) -->
+<?php $tc = $tabCounts ?? ['all'=>0,'pending'=>0,'paid'=>0,'processing'=>0,'shipped'=>0,'completed'=>0]; ?>
 <div class="sh-order-tabs-wrap">
     <div class="container">
         <div class="sh-order-tabs" role="tablist">
-            <a href="<?= BASE_URL ?>/pembeli/riwayat" class="sh-order-tab <?= $filterStatus === '' ? 'is-active' : '' ?>">Semua</a>
-            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=pending" class="sh-order-tab <?= $filterStatus === 'pending' ? 'is-active' : '' ?>">Belum Bayar</a>
-            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=paid" class="sh-order-tab <?= $filterStatus === 'paid' ? 'is-active' : '' ?>">Verifikasi</a>
-            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=processing" class="sh-order-tab <?= $filterStatus === 'processing' ? 'is-active' : '' ?>">Dikemas</a>
-            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=shipped" class="sh-order-tab <?= $filterStatus === 'shipped' ? 'is-active' : '' ?>">Dikirim</a>
-            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=completed" class="sh-order-tab <?= $filterStatus === 'completed' ? 'is-active' : '' ?>">Selesai</a>
+            <a href="<?= BASE_URL ?>/pembeli/riwayat" class="sh-order-tab <?= $filterStatus === '' ? 'is-active' : '' ?>">Semua<?= $tc['all'] > 0 ? ' (' . (int)$tc['all'] . ')' : '' ?></a>
+            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=pending" class="sh-order-tab <?= $filterStatus === 'pending' ? 'is-active' : '' ?>">Belum Bayar<?= $tc['pending'] > 0 ? ' (' . (int)$tc['pending'] . ')' : '' ?></a>
+            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=paid" class="sh-order-tab <?= $filterStatus === 'paid' ? 'is-active' : '' ?>">Verifikasi<?= $tc['paid'] > 0 ? ' (' . (int)$tc['paid'] . ')' : '' ?></a>
+            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=processing" class="sh-order-tab <?= $filterStatus === 'processing' ? 'is-active' : '' ?>">Dikemas<?= $tc['processing'] > 0 ? ' (' . (int)$tc['processing'] . ')' : '' ?></a>
+            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=shipped" class="sh-order-tab <?= $filterStatus === 'shipped' ? 'is-active' : '' ?>">Dikirim<?= $tc['shipped'] > 0 ? ' (' . (int)$tc['shipped'] . ')' : '' ?></a>
+            <a href="<?= BASE_URL ?>/pembeli/riwayat?status=completed" class="sh-order-tab <?= $filterStatus === 'completed' ? 'is-active' : '' ?>">Selesai<?= $tc['completed'] > 0 ? ' (' . (int)$tc['completed'] . ')' : '' ?></a>
         </div>
     </div>
 </div>
