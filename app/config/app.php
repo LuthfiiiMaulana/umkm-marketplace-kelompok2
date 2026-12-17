@@ -1,13 +1,17 @@
 <?php
 /**
  * Konfigurasi global aplikasi.
- * BASE_URL dideteksi otomatis dari lokasi folder proyek (mis. /umkm-marketplace-kelompok2).
+ * Timezone WIB (Asia/Jakarta) & deteksi BASE_URL otomatis (mendukung HTTPS Cloudflare).
  */
+date_default_timezone_set('Asia/Jakarta');
+
 if (!defined('BASE_PATH')) {
     define('BASE_PATH', dirname(__DIR__, 2));
 }
 if (!defined('BASE_URL')) {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $scheme = $isHttps ? 'https' : 'http';
     $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $dir    = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
     define('BASE_URL', $scheme . '://' . $host . $dir);
